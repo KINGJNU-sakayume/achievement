@@ -9,6 +9,8 @@ import { CategoryList } from '@/components/CategoryPicker.jsx'
 import { useApp } from '@/context/AppContext.jsx'
 import { TIERS } from '@/constants/tiers.js'
 import { describeCondition, hasMeasurableProgress, progressLabel, progressRatio } from '@/utils/achievementText.js'
+import RootGroupHeading from '@/components/RootGroupHeading.jsx'
+import { groupByRoot } from '@/constants/categoryGroups.js'
 import { getCategoryPath, getSubtreeIds } from '@/utils/categoryTree.js'
 import { formatDateShort } from '@/utils/formatters.js'
 import { AlertIcon, ChevronDownIcon, EyeOffIcon, FolderIcon, MedalIcon, PlusIcon, SearchIcon, XIcon } from '@/components/Icons.jsx'
@@ -129,6 +131,8 @@ export default function AchievementManagement() {
       .filter(([, list]) => list.length > 0)
       .map(([id, list]) => ({ id, name: id ? categories.find(c => c.id === id)?.name : '모든 기록', list }))
   }, [filtered, categories])
+  // 기록하는 분야 / 인생 도감; headings only when both are on screen.
+  const kinds = useMemo(() => groupByRoot(groups), [groups])
 
   const capped = !query && !activeCategory
   const earnedCount = achievements.filter(a => a.isEarned).length
@@ -220,35 +224,40 @@ export default function AchievementManagement() {
               />
             )}
           </div>
-        ) : groups.map(group => (
-          <section key={group.id ?? 'all'} aria-labelledby={`group-${group.id ?? 'all'}`}>
-            <h2 id={`group-${group.id ?? 'all'}`} className="flex items-baseline gap-2 mb-2 px-1">
-              <span className="section-title">{group.name}</span>
-              <span className="text-sm text-ink-3 tabular">
-                {group.list.filter(a => a.isEarned).length} / {group.list.length}
-              </span>
-            </h2>
-            <ul className="card divide-y divide-line overflow-hidden">
-              {(capped && !expanded.has(group.id) ? group.list.slice(0, GROUP_PREVIEW) : group.list).map(a => (
-                <AchievementRow key={a.id} achievement={a} categories={categories} rootId={group.id} onOpen={setEditing} />
-              ))}
-            </ul>
-            {capped && group.list.length > GROUP_PREVIEW && (
-              <button
-                type="button"
-                className="mt-2 w-full btn btn-sm btn-ghost"
-                onClick={() => setExpanded(prev => {
-                  const next = new Set(prev)
-                  if (next.has(group.id)) next.delete(group.id)
-                  else next.add(group.id)
-                  return next
-                })}
-                aria-expanded={expanded.has(group.id)}
-              >
-                {expanded.has(group.id) ? '접기' : `${group.list.length - GROUP_PREVIEW}개 더 보기`}
-              </button>
-            )}
-          </section>
+        ) : kinds.map(kind => (
+          <div key={kind.id} className="space-y-6">
+            {kinds.length > 1 && <RootGroupHeading group={kind} />}
+            {kind.items.map(group => (
+              <section key={group.id ?? 'all'} aria-labelledby={`group-${group.id ?? 'all'}`}>
+                <h3 id={`group-${group.id ?? 'all'}`} className="flex items-baseline gap-2 mb-2 px-1">
+                  <span className="section-title">{group.name}</span>
+                  <span className="text-sm text-ink-3 tabular">
+                    {group.list.filter(a => a.isEarned).length} / {group.list.length}
+                  </span>
+                </h3>
+                <ul className="card divide-y divide-line overflow-hidden">
+                  {(capped && !expanded.has(group.id) ? group.list.slice(0, GROUP_PREVIEW) : group.list).map(a => (
+                    <AchievementRow key={a.id} achievement={a} categories={categories} rootId={group.id} onOpen={setEditing} />
+                  ))}
+                </ul>
+                {capped && group.list.length > GROUP_PREVIEW && (
+                  <button
+                    type="button"
+                    className="mt-2 w-full btn btn-sm btn-ghost"
+                    onClick={() => setExpanded(prev => {
+                      const next = new Set(prev)
+                      if (next.has(group.id)) next.delete(group.id)
+                      else next.add(group.id)
+                      return next
+                    })}
+                    aria-expanded={expanded.has(group.id)}
+                  >
+                    {expanded.has(group.id) ? '접기' : `${group.list.length - GROUP_PREVIEW}개 더 보기`}
+                  </button>
+                )}
+              </section>
+            ))}
+          </div>
         ))}
       </div>
 

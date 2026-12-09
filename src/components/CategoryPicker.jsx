@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/context/AppContext.jsx'
 import { buildTree, getCategoryPath, getCategoryPathLabel, visibleIdsForQuery } from '@/utils/categoryTree.js'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, SearchIcon } from './Icons.jsx'
+import RootGroupHeading from './RootGroupHeading.jsx'
+import { groupByRoot } from '@/constants/categoryGroups.js'
 
 /**
  * Searchable, expandable category list. Used inside CategoryPicker and in
@@ -16,6 +18,10 @@ export function CategoryList({ value, onChange, allowNone = false, noneLabel = '
 
   const tree = useMemo(() => buildTree(categories), [categories])
   const visible = useMemo(() => visibleIdsForQuery(query, categories), [query, categories])
+  const treeKinds = useMemo(
+    () => groupByRoot(visible ? tree.filter(node => visible.has(node.id)) : tree),
+    [tree, visible],
+  )
 
   const toggle = (categoryId) => setExpanded(prev => {
     const next = new Set(prev)
@@ -81,7 +87,14 @@ export function CategoryList({ value, onChange, allowNone = false, noneLabel = '
             </button>
           </li>
         )}
-        {tree.map(node => renderNode(node, 0))}
+        {treeKinds.map(kind => (
+          <React.Fragment key={kind.id}>
+            {treeKinds.length > 1 && (
+              <li role="presentation"><RootGroupHeading group={kind} as="p" compact /></li>
+            )}
+            {kind.items.map(node => renderNode(node, 0))}
+          </React.Fragment>
+        ))}
         {visible && visible.size === 0 && (
           <li className="px-3 py-4 text-sm text-ink-3 text-center">'{query}' 검색 결과가 없어요.</li>
         )}

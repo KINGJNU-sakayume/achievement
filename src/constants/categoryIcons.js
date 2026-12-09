@@ -10,6 +10,7 @@ export const CATEGORY_GLYPHS = {
   'cat-cycling': 'bike',
   'cat-swimming': 'waves',
   'cat-strength': 'dumbbell',
+  'cat-machine-weights': 'dumbbell',
   'cat-calisthenics': 'pullup',
   'cat-yoga': 'lotus',
 

@@ -5,6 +5,7 @@ import Medal, { TierLabel } from '@/components/Medal.jsx'
 import Modal from '@/components/Modal.jsx'
 import ProgressBar from '@/components/ProgressBar.jsx'
 import { useApp } from '@/context/AppContext.jsx'
+import { groupByRoot } from '@/constants/categoryGroups.js'
 import { useUI } from '@/context/UIContext.jsx'
 import { TIERS, getTier } from '@/constants/tiers.js'
 import { getCategoryPathLabel, getSubtreeIds } from '@/utils/categoryTree.js'
@@ -84,6 +85,7 @@ export default function AchievementShowcase() {
       return { root, total: list.length, earned: list.filter(a => a.isEarned).length }
     })
     .filter(x => x.total > 0), [categories, achievements])
+  const progressKinds = useMemo(() => groupByRoot(categoryProgress, x => x.root.id), [categoryProgress])
 
   const recordStats = useMemo(() => {
     const dates = uniqueSortedDates(records)
@@ -236,26 +238,37 @@ export default function AchievementShowcase() {
         {/* Category progress */}
         <section aria-labelledby="showcase-categories">
           <h2 id="showcase-categories" className="section-title mb-3">카테고리별 진행</h2>
-          <ul className="card divide-y divide-line overflow-hidden">
-            {categoryProgress.map(({ root, total, earned: e }) => (
-              <li key={root.id}>
-                <button
-                  type="button"
-                  onClick={() => navigate('/', { state: { categoryId: root.id } })}
-                  className="w-full px-4 py-3 text-left transition-colors hover:bg-sunken/50"
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-base font-medium text-ink">{root.name}</span>
-                    <span className="flex items-center gap-1 text-sm text-ink-2 tabular">
-                      {e} / {total}
-                      <ChevronRightIcon size={16} className="text-ink-3" />
-                    </span>
-                  </span>
-                  <ProgressBar value={e / total} height={4} className="mt-2" />
-                </button>
-              </li>
+          <div className="space-y-4">
+            {progressKinds.map(kind => (
+              <div key={kind.id}>
+                {progressKinds.length > 1 && (
+                  <h3 className="mb-1.5 px-1 text-sm font-semibold text-ink-2">
+                    {kind.label} <span className="font-normal text-ink-3">· {kind.hint}</span>
+                  </h3>
+                )}
+                <ul className="card divide-y divide-line overflow-hidden">
+                  {kind.items.map(({ root, total, earned: e }) => (
+                    <li key={root.id}>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/', { state: { categoryId: root.id } })}
+                        className="w-full px-4 py-3 text-left transition-colors hover:bg-sunken/50"
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-base font-medium text-ink">{root.name}</span>
+                          <span className="flex items-center gap-1 text-sm text-ink-2 tabular">
+                            {e} / {total}
+                            <ChevronRightIcon size={16} className="text-ink-3" />
+                          </span>
+                        </span>
+                        <ProgressBar value={e / total} height={4} className="mt-2" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
 
         {/* Record stats */}

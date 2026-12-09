@@ -1,7 +1,8 @@
 // Suggestions for the record form, based on the achievements that a record in
 // a given category would count toward.
 
-import { getCategoryPath } from './categoryTree.js'
+import { getCategoryPath, getSubtreeIds } from './categoryTree.js'
+import { relatedCollectionIds } from '@/constants/categoryGroups.js'
 import { hasMinimum, normalizeTag } from './achievementEvaluator.js'
 
 const VALUE_CONDITIONS = ['cumulative', 'single', 'daily_cumulative', 'period_cumulative', 'cross_category_cumulative']
@@ -103,23 +104,29 @@ function words(text) {
   return String(text ?? '').toLowerCase().split(/[^0-9a-z가-힣]+/).filter(w => w.length >= 2)
 }
 
-/** Unearned manual (직접 체크) achievements in a category and its subcategories. */
+/**
+ * Unearned manual (직접 체크) achievements in a category and its subcategories,
+ * then those of the collection categories related to it (a 여행 record also
+ * offers 여행·모험; constants/categoryGroups.js).
+ */
 export function manualPool({ categoryId, achievements, categories }) {
   if (!categoryId) return []
-  const scope = new Set([categoryId])
-  for (let grew = true; grew;) {
-    grew = false
-    for (const c of categories) {
-      if (c.parentId && scope.has(c.parentId) && !scope.has(c.id)) { scope.add(c.id); grew = true }
-    }
+  const own = getSubtreeIds(categoryId, categories)
+  const related = new Set()
+  for (const id of relatedCollectionIds(categoryId, categories)) {
+    for (const sub of getSubtreeIds(id, categories)) if (!own.has(sub)) related.add(sub)
   }
-  return achievements.filter(a => a.condition?.type === 'manual' && !a.isEarned && scope.has(a.categoryId))
+  const open = a => a.condition?.type === 'manual' && !a.isEarned
+  return [
+    ...achievements.filter(a => open(a) && own.has(a.categoryId)),
+    ...achievements.filter(a => open(a) && related.has(a.categoryId)),
+  ]
 }
 
 /**
  * Manual (직접 체크) achievements a record could check off, best match first.
- * Looks at unearned manual achievements in the record's category and its
- * subcategories; when `query` is given, only those whose title or description
+ * Looks at unearned manual achievements in the record's category, its
+ * subcategories and related collection categories (own ones first on a tie); when `query` is given, only those whose title or description
  * contains it. Without a query they're ranked by how many words of the memo and
  * tags appear in the title or description ('전역' → 전역: 엔딩 크레딧).
  * `achievements` are the evaluated ones (with `isEarned`).

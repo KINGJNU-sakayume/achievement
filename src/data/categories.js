@@ -13,6 +13,7 @@ export const categories = [
   { id: 'cat-bench-press', name: '벤치 프레스', parentId: 'cat-strength' },
   { id: 'cat-squat', name: '스쿼트', parentId: 'cat-strength' },
   { id: 'cat-deadlift', name: '데드리프트', parentId: 'cat-strength' },
+  { id: 'cat-machine-weights', name: '덤벨·머신', parentId: 'cat-strength' },
   { id: 'cat-calisthenics', name: '맨몸 운동', parentId: 'cat-fitness' },
   { id: 'cat-pushup', name: '푸시업', parentId: 'cat-calisthenics' },
   { id: 'cat-pullup', name: '턱걸이', parentId: 'cat-calisthenics' },

@@ -4,6 +4,8 @@ import CategoryPicker from './CategoryPicker.jsx'
 import Modal from './Modal.jsx'
 import Switch from './Switch.jsx'
 import TagInput from './TagInput.jsx'
+import RootGroupHeading from './RootGroupHeading.jsx'
+import { groupByRoot } from '@/constants/categoryGroups.js'
 import { useApp } from '@/context/AppContext.jsx'
 import { useToast } from '@/context/ToastContext.jsx'
 import { useConfirm } from '@/hooks/useConfirm.jsx'
@@ -217,6 +219,11 @@ export default function CategoryNav({ selectedId, onSelect, showTitle = true }) 
 
   const tree = useMemo(() => buildTree(categories), [categories])
   const visible = useMemo(() => visibleIdsForQuery(query, categories), [query, categories])
+  // 기록하는 분야 / 인생 도감, leaving out a heading whose roots the search hides.
+  const treeKinds = useMemo(
+    () => groupByRoot(visible ? tree.filter(node => visible.has(node.id)) : tree),
+    [tree, visible],
+  )
   const favorites = prefs.favorites.map(id => categories.find(c => c.id === id)).filter(Boolean)
 
   const toggle = (id) => setExpanded(prev => {
@@ -314,7 +321,12 @@ export default function CategoryNav({ selectedId, onSelect, showTitle = true }) 
           </div>
         )}
 
-        <ul>{tree.map(node => <TreeRow key={node.id} node={node} depth={0} ctx={ctx} />)}</ul>
+        {treeKinds.map(kind => (
+          <div key={kind.id} role="group" aria-labelledby={treeKinds.length > 1 ? `nav-kind-${kind.id}` : undefined}>
+            {treeKinds.length > 1 && <RootGroupHeading group={kind} as="p" compact id={`nav-kind-${kind.id}`} />}
+            <ul>{kind.items.map(node => <TreeRow key={node.id} node={node} depth={0} ctx={ctx} />)}</ul>
+          </div>
+        ))}
 
         {visible && visible.size === 0 && (
           <p className="px-3 py-6 text-center text-sm text-ink-3">'{query}' 검색 결과가 없어요.</p>

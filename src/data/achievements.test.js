@@ -5,7 +5,7 @@ import { TIER_IDS } from '@/constants/tiers.js'
 import { allowedTiers } from './catalog/tierRules.js'
 import { conditionError, evaluateAchievements, isMetaCondition, normalizeTag } from '@/utils/achievementEvaluator.js'
 import { describeCondition } from '@/utils/achievementText.js'
-import { achievementsCovering, conditionUnits, manualCandidates } from '@/utils/suggestions.js'
+import { achievementsCovering, conditionUnits, manualCandidates, manualPool } from '@/utils/suggestions.js'
 
 const categoryIds = new Set(categories.map(c => c.id))
 const achievementIds = new Set(achievements.map(a => a.id))
@@ -134,6 +134,15 @@ describe('manual achievements from a record', () => {
     expect(manualCandidates({ categoryId: 'cat-life-milestones', query: '엔딩 크레딧', achievements, categories }).map(a => a.id))
       .toContain('ach-life-mil-018')
     expect(manualCandidates({ categoryId: 'cat-running', memo: '전역', achievements, categories })).toEqual([])
+  })
+
+  it('also offers the related life-collection category, after the record\'s own', () => {
+    // 해외 is under 여행 (a habit area); 여행 is related to 여행·모험.
+    const found = manualCandidates({ categoryId: 'cat-international', memo: '혼자 여행', achievements, categories })
+    expect(found.map(a => a.id)).toContain('ach-xp-travel-002') // 첫 혼자 여행, 자유와 짐
+    const pool = manualPool({ categoryId: 'cat-travel', achievements, categories })
+    expect(pool.every(a => a.categoryId !== 'cat-food-experiences')).toBe(true)
+    expect(manualPool({ categoryId: 'cat-running', achievements, categories }).every(a => a.categoryId?.startsWith('cat-r'))).toBe(true)
   })
 
   it('leaves out achievements already earned', () => {

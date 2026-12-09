@@ -396,6 +396,21 @@ export default [
   define('ach-deadlift-010', 'cat-deadlift', 'gold', '매주 바닥에서 들기', '12주 연속으로 매주 데드리프트를 해 보세요.',
     weeks(12)),
 
+  // 덤벨·머신 — 3대 운동 밖의 기구 운동(레그프레스, 랫풀다운, 덤벨 컬 …).
+  // 기구마다 무게 기준이 달라 무게 목표는 두지 않고 꾸준함만 본다.
+  define('ach-machine-001', 'cat-machine-weights', 'bronze', '기구 사용법 숙지 완료', '덤벨이나 머신 운동을 처음 기록해 보세요.',
+    action()),
+  define('ach-machine-002', 'cat-machine-weights', 'silver', '기구 앞 단골손님', '덤벨·머신 운동을 10번 기록해 보세요.',
+    count(10)),
+  define('ach-machine-003', 'cat-machine-weights', 'gold', '머신 한 바퀴, 서른 번', '덤벨·머신 운동을 한 날을 30일 채워 보세요.',
+    days(30)),
+  define('ach-machine-004', 'cat-machine-weights', 'gold', '주 3회 기구 루틴', '6주 연속으로 한 주에 3일 이상 덤벨·머신 운동을 해 보세요.',
+    weeks(6, 3)),
+  define('ach-machine-005', 'cat-machine-weights', 'platinum', '헬스장 기구 지도 완성', '덤벨·머신 운동을 한 날을 100일 채워 보세요.',
+    days(100)),
+  define('ach-machine-006', 'cat-machine-weights', 'diamond', '1년 내내 기구 앞', '52주 연속으로 매주 덤벨·머신 운동을 해 보세요.',
+    weeks(52)),
+
   // ── 맨몸 운동 ──────────────────────────────────────────────────────────────
   define('ach-calis-001', 'cat-calisthenics', 'bronze', '맨몸 3종 세트', '푸시업, 턱걸이, 플랭크를 한 번씩 모두 기록해 보세요.',
     metaList('ach-pushup-001', 'ach-pullup-001', 'ach-plank-001')),
