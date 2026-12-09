@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상단바 시안 · 업적 라이브러리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  /* 앱의 색 토큰(src/index.css)을 그대로 옮김 */
+  .theme {
+    --c-paper: 246 245 241; --c-surface: 255 255 255; --c-sunken: 240 238 233;
+    --c-line: 229 226 219; --c-line-strong: 210 205 195;
+    --c-ink: 31 30 27; --c-ink-2: 94 90 82; --c-ink-3: 138 133 124;
+    --c-accent: 47 111 78; --c-accent-soft: 228 239 232; --c-accent-ink: 36 88 61; --c-on-accent: 255 255 255;
+    --c-warn: 176 108 18;
+  }
+  .theme.dark {
+    --c-paper: 22 22 20; --c-surface: 31 31 28; --c-sunken: 40 39 36;
+    --c-line: 52 51 47; --c-line-strong: 72 70 65;
+    --c-ink: 236 234 228; --c-ink-2: 182 178 169; --c-ink-3: 134 130 122;
+    --c-accent: 94 170 128; --c-accent-soft: 34 56 44; --c-accent-ink: 152 207 175; --c-on-accent: 14 32 22;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #e9e7e1; font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #1f1e1b; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .lead { margin: 0 0 28px; color: #5e5a52; font-size: 14px; }
+  .option { margin-bottom: 36px; }
+  .option-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .option-head b { font-size: 17px; }
+  .option-head span { color: #5e5a52; font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .note { margin: 8px 0 0; padding-left: 18px; color: #5e5a52; font-size: 13px; line-height: 1.6; }
+
+  /* 가짜 브라우저 창 */
+  .frame { border-radius: 12px; overflow: hidden; box-shadow: 0 8px 28px -8px rgb(0 0 0 / .25); border: 1px solid rgb(0 0 0 / .08); }
+  .chrome { height: 22px; background: #d6d3cc; display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .dark .chrome, .chrome.dark { background: #3a3935; }
+  .chrome i { width: 9px; height: 9px; border-radius: 50%; background: #f26b5b; }
+  .chrome i:nth-child(2) { background: #f5bd4f; } .chrome i:nth-child(3) { background: #61c554; }
+  .app { background: rgb(var(--c-paper)); color: rgb(var(--c-ink)); height: 230px; position: relative; overflow: hidden; }
+
+  .bar { height: 56px; background: rgb(var(--c-paper) / .92); border-bottom: 1px solid rgb(var(--c-line)); display: flex; align-items: center; padding: 0 20px; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; letter-spacing: -0.02em; white-space: nowrap; }
+  .logo { width: 26px; height: 26px; flex-shrink: 0; }
+  .spacer { flex: 1; }
+  .gear { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: rgb(var(--c-ink-2)); }
+  .rec { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; background: rgb(var(--c-accent)); color: rgb(var(--c-on-accent)); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .tabs { display: flex; align-items: center; gap: 4px; }
+  .tab { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border-radius: 9px; font-size: 14px; font-weight: 500; color: rgb(var(--c-ink-2)); white-space: nowrap; }
+  .tab.on { background: rgb(var(--c-accent-soft)); color: rgb(var(--c-accent-ink)); font-weight: 650; }
+
+  /* A: 가운데 + 밑줄 */
+  .bar.a { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .bar.a .right { justify-self: end; display: flex; align-items: center; gap: 8px; }
+  .bar.a .tabs { gap: 18px; height: 56px; align-items: stretch; }
+  .bar.a .tab { height: auto; border-radius: 0; padding: 0 4px; border-bottom: 2.5px solid transparent; }
+  .bar.a .tab.on { background: none; color: rgb(var(--c-ink)); border-bottom-color: rgb(var(--c-accent)); }
+
+  /* C: 분할 컨트롤 */
+  .bar.c { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .bar.c .right { justify-self: end; }
+  .seg { display: flex; padding: 3px; border-radius: 11px; background: rgb(var(--c-sunken)); border: 1px solid rgb(var(--c-line)); }
+  .seg .tab { height: 30px; padding: 0 16px; border-radius: 8px; }
+  .seg .tab.on { background: rgb(var(--c-surface)); color: rgb(var(--c-ink)); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+
+  /* D: 사이드바 */
+  .app.side { display: grid; grid-template-columns: 196px 1fr; }
+  .sidebar { border-right: 1px solid rgb(var(--c-line)); padding: 14px 10px; display: flex; flex-direction: column; gap: 3px; background: rgb(var(--c-surface) / .5); }
+  .sidebar .brand { padding: 2px 8px 14px; }
+  .sidebar .tab { width: 100%; }
+  .sidebar .rec { margin-top: 10px; justify-content: center; }
+  .side-main .bar { justify-content: flex-end; }
+
+  /* 페이지 내용 자리 */
+  .page { padding: 18px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { height: 64px; border-radius: 10px; background: rgb(var(--c-surface)); border: 1px solid rgb(var(--c-line)); padding: 10px 12px; }
+  .card i { display: block; height: 8px; border-radius: 4px; background: rgb(var(--c-sunken)); margin-bottom: 7px; }
+  .card i:first-child { width: 55%; background: rgb(var(--c-line-strong)); }
+  .card i:last-child { width: 75%; }
+  .page.wide { grid-template-columns: repeat(2, 1fr); }
+  .label { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: rgb(var(--c-ink-3)); }
+</style>
+</head>
+<body>
+<h1>데스크톱 상단바 시안</h1>
+<p class="lead">각 안을 라이트(왼쪽)·다크(오른쪽)로 그렸습니다. 모바일(폭 768px 미만)은 지금처럼 하단 탭바를 그대로 씁니다. 홈 탭이 선택된 상태입니다.</p>
+<div id="root"></div>
+
+<template id="icons">
+  <svg data-name="home" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg>
+  <svg data-name="records" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+  <svg data-name="achievements" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l-3.4 7.2"/><path d="M7 3l3.4 7.2"/><circle cx="12" cy="15.5" r="5.5"/></svg>
+  <svg data-name="showcase" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.5M17 6h2.5a2.5 2.5 0 0 1-2.6 3.5"/><path d="M12 14v4M8.5 21h7M9.5 18h5v3h-5z"/></svg>
+  <svg data-name="gear" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  <svg data-name="plus" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</template>
+
+<script>
+  const icon = name => document.getElementById('icons').content.querySelector(`svg[data-name="${name}"]`).outerHTML
+  const logo = `<svg class="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="rgb(var(--c-accent))"/><path d="M10 7h12v18l-6-3.8L10 25z" fill="rgb(var(--c-on-accent))"/><path d="m16 10.2 1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z" fill="rgb(var(--c-accent))"/></svg>`
+  const brand = `<a class="brand">${logo}업적 라이브러리</a>`
+  const NAV = [['home', '홈'], ['records', '기록'], ['achievements', '업적'], ['showcase', '진열장']]
+  const tabs = ({ icons = true } = {}) => NAV.map(([k, l], i) => `<span class="tab${i === 0 ? ' on' : ''}">${icons ? icon(k) : ''}${l}</span>`).join('')
+  const gear = `<span class="gear">${icon('gear')}</span>`
+  const rec = `<span class="rec">${icon('plus')}기록하기</span>`
+  const page = (cls = '') => `<div class="page ${cls}">${'<div class="card"><i></i><i></i><i></i></div>'.repeat(6)}</div>`
+
+  const OPTIONS = [
+    {
+      name: '현재', sub: '로고 옆에 탭이 붙어 있고 오른쪽은 비어 있음',
+      notes: ['넓은 화면에서 왼쪽만 무겁고 가운데·오른쪽이 비어 보임'],
+      app: () => `<div class="bar">${brand}<nav class="tabs">${tabs()}</nav><div class="spacer"></div>${gear}</div>${page()}`,
+    },
+    {
+      name: 'A안 · 가운데 정렬 + 밑줄', sub: '추천',
+      notes: ['로고 왼쪽 · 탭 정중앙 · 기록하기와 설정 오른쪽 — 좌우 균형', '선택한 탭은 밑줄로 표시해 알약 배경보다 가볍게', '데스크톱에서 \'기록하기\'를 항상 보이게 (지금은 각 화면의 둥근 + 버튼)'],
+      app: () => `<div class="bar a">${brand}<nav class="tabs">${tabs({ icons: false })}</nav><div class="right">${rec}${gear}</div></div>${page()}`,
+    },
+    {
+      name: 'B안 · 오른쪽 모음', sub: '변화가 가장 적음',
+      notes: ['로고만 왼쪽, 메뉴와 설정을 오른쪽에 모음 (일반 웹사이트형)', '선택 표시는 지금의 연한 초록 배경 유지'],
+      app: () => `<div class="bar">${brand}<div class="spacer"></div><nav class="tabs">${tabs()}</nav>${gear}</div>${page()}`,
+    },
+    {
+      name: 'C안 · 분할 컨트롤', sub: '앱 느낌',
+      notes: ['네 탭을 하나의 통으로 묶어 가운데에 배치', '선택한 탭이 흰 버튼처럼 떠오름 — 화면 전환이 \'보기 바꾸기\'처럼 느껴짐'],
+      app: () => `<div class="bar c">${brand}<nav class="seg">${tabs({ icons: false })}</nav><div class="right">${gear}</div></div>${page()}`,
+    },
+    {
+      name: 'D안 · 왼쪽 사이드바', sub: '변경 범위 가장 큼',
+      notes: ['데스크톱에서는 상단 탭을 없애고 왼쪽 세로 메뉴로', '넓은 화면을 쓰기 좋고 카테고리 목록 등을 메뉴 아래에 붙일 여지가 있음', '현재 홈 화면의 카테고리 사이드 목록과 겹치지 않게 재배치 필요'],
+      app: () => `<aside class="sidebar">${brand}${tabs()}${rec}</aside><div class="side-main"><div class="bar"><div class="spacer"></div>${gear}</div>${page('wide')}</div>`,
+      side: true,
+    },
+  ]
+
+  document.getElementById('root').innerHTML = OPTIONS.map(o => `
+    <section class="option">
+      <div class="option-head"><b>${o.name}</b><span>${o.sub}</span></div>
+      <div class="pair">
+        ${['', 'dark'].map(mode => `
+          <div class="frame theme ${mode}"><div class="chrome"><i></i><i></i><i></i></div>
+            <div class="app ${o.side ? 'side' : ''}">${o.app()}<span class="label">${mode ? '다크' : '라이트'}</span></div>
+          </div>`).join('')}
+      </div>
+      <ul class="note">${o.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+    </section>`).join('')
+</script>
+</body>
+</html>

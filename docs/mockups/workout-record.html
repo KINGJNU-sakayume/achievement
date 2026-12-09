@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>운동 기록 형식 시안 · 업적 라이브러리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --paper: rgb(246 245 241); --surface: #fff; --sunken: rgb(240 238 233);
+    --line: rgb(229 226 219); --line-strong: rgb(210 205 195);
+    --ink: rgb(31 30 27); --ink-2: rgb(94 90 82); --ink-3: rgb(138 133 124);
+    --accent: rgb(47 111 78); --accent-soft: rgb(228 239 232); --accent-ink: rgb(36 88 61);
+    --warn: rgb(176 108 18); --warn-soft: rgb(250 239 220); --danger: rgb(186 58 40); --danger-soft: rgb(250 233 229);
+    --bronze: #B7773F; --silver: #8E99A5; --gold: #C9982A; --platinum: #6F86A8; --diamond: #2C9DBD;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #e9e7e1; color: var(--ink); font: 14px/1.5 "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 18px; margin: 0; letter-spacing: -0.02em; }
+  h3 { font-size: 13px; color: var(--ink-3); font-weight: 600; margin: 0 0 8px; }
+  .lead { margin: 0 0 8px; color: var(--ink-2); max-width: 980px; }
+  .problems { display: flex; gap: 10px; margin: 16px 0 32px; flex-wrap: wrap; }
+  .problem { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; width: 300px; }
+  .problem b { display: block; margin-bottom: 2px; }
+  .problem span { color: var(--ink-2); font-size: 13px; }
+
+  .option { background: var(--paper); border-radius: 16px; padding: 22px; margin-bottom: 28px; box-shadow: 0 8px 28px -10px rgb(0 0 0 / .2); }
+  .option-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); }
+  .badge.gray { background: var(--sunken); color: var(--ink-2); }
+  .summary { color: var(--ink-2); margin: 0 0 18px; }
+  .cols { display: grid; grid-template-columns: 340px 300px 1fr; gap: 18px; align-items: start; }
+
+  .sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .sheet-title { font-weight: 700; font-size: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .sheet-title small { color: var(--ink-3); font-weight: 500; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .field { flex: 1; border: 1px solid var(--line-strong); border-radius: 9px; padding: 7px 10px; font-size: 13px; background: var(--surface); }
+  .field label { display: block; font-size: 11px; color: var(--ink-3); }
+  .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--sunken); color: var(--ink-2); margin: 0 3px 3px 0; }
+  .chip.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .entries { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 10px 0; }
+  .entry { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); align-items: center; font-size: 13px; }
+  .entry:last-child { border-bottom: 0; }
+  .entry .cat { font-weight: 600; }
+  .entry .cat small { display: block; color: var(--ink-3); font-weight: 400; font-size: 11px; }
+  .metrics { display: flex; gap: 5px; flex-wrap: wrap; }
+  .metric { border: 1px solid var(--line-strong); border-radius: 7px; padding: 1px 7px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .metric.main { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .metric.add { border-style: dashed; color: var(--ink-3); }
+  .add-row { padding: 7px 10px; color: var(--accent-ink); font-weight: 600; font-size: 13px; background: var(--sunken); }
+  .hint { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+  .warn { font-size: 12px; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 6px 9px; margin-top: 8px; }
+  .btn { margin-top: 12px; text-align: center; background: var(--accent); color: #fff; font-weight: 600; border-radius: 10px; padding: 9px; }
+
+  .rcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
+  .rcard .top { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  .rcard .val { font-size: 16px; font-weight: 700; margin: 1px 0; font-variant-numeric: tabular-nums; }
+  .rcard .val small { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .rcard .lines { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+  .rcard .lines div { display: flex; justify-content: space-between; gap: 8px; }
+  .rcard .memo { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+  .muted { color: var(--ink-3); font-size: 12px; }
+
+  .ach { display: grid; grid-template-columns: 30px 1fr 70px; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 8px 11px; margin-bottom: 6px; }
+  .medal { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 14px; }
+  .ach b { font-size: 13.5px; }
+  .ach .sub { font-size: 12px; color: var(--ink-3); }
+  .bar { height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .state { text-align: right; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .state.ok { color: var(--accent-ink); }
+  .state.no { color: var(--danger); }
+  .state.mid { color: var(--ink-2); }
+
+  .foot { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+  .box ul { margin: 4px 0 0; padding-left: 18px; }
+  .box li { margin-bottom: 3px; }
+  pre { margin: 6px 0 0; font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--sunken); border-radius: 8px; padding: 9px 10px; white-space: pre-wrap; color: var(--ink); }
+  .good b { color: var(--accent-ink); } .bad b { color: var(--danger); }
+</style>
+</head>
+<body>
+<h1>운동 기록 형식 시안</h1>
+<p class="lead">지금 백업에 있는 실제 기록 두 개로 비교합니다 — <b>12/7 하체 웨이트</b>(57분, 고블릿 스쿼트 10kg 3×10, 루마니안 데드 12kg 3×10, 플랭크 40초 등 11종목)와 <b>12/1 전역일 인터벌 러닝</b>(4.5km, 40분, 최대심박 190).
+오른쪽 칸은 같은 기록이 지금 있는 업적에 어떻게 반영되는지입니다.</p>
+
+<div class="problems">
+  <div class="problem"><b>지금 문제 ①  단위가 안 맞음</b><span>러닝 '18분'·걷기 '30분'·스쿼트 '30회' → 러닝(km)·걷기(걸음)·3대(kg) 업적에 0% 반영</span></div>
+  <div class="problem"><b>지금 문제 ②  나눠 올리면 부풀려짐</b><span>12/7에 세션 1건 + 스쿼트 + 데드 = 기록 3건 → '운동 100번' 같은 횟수 업적이 3번으로 셈</span></div>
+  <div class="problem"><b>지금 문제 ③  수치가 하나뿐</b><span>러닝의 거리·시간·케이던스·심박 중 하나만 값으로 넣을 수 있고 나머지는 메모로만 남음</span></div>
+</div>
+
+<div id="root"></div>
+
+<script>
+const TIER = { bronze: 'var(--bronze)', silver: 'var(--silver)', gold: 'var(--gold)', platinum: 'var(--platinum)', diamond: 'var(--diamond)' }
+const ach = (tier, title, sub, state, ratio, cls = 'mid') => `
+  <div class="ach"><span class="medal" style="background:${TIER[tier]}">★</span>
+    <div><b>${title}</b><div class="sub">${sub}</div>${ratio != null ? `<div class="bar"><i style="width:${Math.round(ratio * 100)}%"></i></div>` : ''}</div>
+    <div class="state ${cls}">${state}</div></div>`
+const done = (tier, title, sub) => ach(tier, title, sub, '달성 ✓', null, 'ok')
+const none = (tier, title, sub, why) => ach(tier, title, sub, why, 0, 'no')
+const metric = (t, main) => `<span class="metric${main ? ' main' : ''}">${t}</span>`
+
+const OPTIONS = [
+  {
+    key: '안 1', name: '세션 1건 + 종목 줄 + 여러 수치', badge: '추천',
+    summary: '기록 하나가 그날의 운동 한 번(세션)입니다. 안에 종목 줄을 여러 개 넣고, 줄마다 수치를 여러 개(무게·횟수·거리·시간…) 적습니다. 업적은 줄마다 해당 종목 카테고리로 계산하고, 횟수·날 수는 세션 한 번으로 셉니다.',
+    editor: `
+      <div class="sheet-title">기록하기 <small>12월 7일 (일)</small></div>
+      <div class="row"><div class="field"><label>카테고리</label>피트니스 · 웨이트</div><div class="field" style="flex:.6"><label>세션 시간</label>57 분</div></div>
+      <div><span class="chip on">#하체</span><span class="chip on">#웨이트</span><span class="chip">+ 태그</span></div>
+      <div class="entries">
+        <div class="entry"><span class="cat">스쿼트<small>고블릿 · 덤벨</small></span><span class="metrics">${metric('10 kg', 1)}${metric('3×10 회')}</span></div>
+        <div class="entry"><span class="cat">데드리프트<small>루마니안 · 덤벨</small></span><span class="metrics">${metric('12 kg', 1)}${metric('3×10 회')}</span></div>
+        <div class="entry"><span class="cat">플랭크</span><span class="metrics">${metric('40 초', 1)}${metric('×2 세트')}</span></div>
+        <div class="entry"><span class="cat">근력 운동<small>힙쓰러스트 외 8종</small></span><span class="metrics">${metric('볼륨 4,125 kg')}</span></div>
+        <div class="add-row">+ 종목 추가</div>
+      </div>
+      <div class="hint">최근 세션 불러오기 · 종목 순서 끌어서 바꾸기 · 세트별 무게는 접어서 입력</div>
+      <div class="btn">저장</div>
+      <div style="height:16px"></div>
+      <div class="sheet-title">기록하기 <small>12월 1일 (월)</small></div>
+      <div class="row"><div class="field"><label>카테고리</label>러닝</div></div>
+      <div class="entries"><div class="entry"><span class="cat">러닝<small>인터벌 · 야외</small></span><span class="metrics">${metric('4.5 km', 1)}${metric('40 분')}${metric('최대 190 bpm')}${metric('3\'34" /km')}${metric('+ 수치', 0).replace('metric', 'metric add')}</span></div></div>`,
+    cards: `
+      <div class="rcard"><div class="top"><span>피트니스 · 웨이트</span><span>12/7</span></div>
+        <div class="val">57 <small>분 · 4종목</small></div>
+        <div class="lines"><div><span>스쿼트 (고블릿)</span><span>10kg · 30회</span></div><div><span>데드리프트 (루마니안)</span><span>12kg · 30회</span></div><div><span>플랭크</span><span>40초 ×2</span></div><div><span>근력 운동 외 8종</span><span>4,125kg</span></div></div></div>
+      <div class="rcard"><div class="top"><span>러닝</span><span>12/1</span></div>
+        <div class="val">4.5 <small>km · 40분 · 최대 190bpm</small></div>
+        <div class="memo">전역 당일 야외 인터벌, 마지막 스퍼트 570m</div></div>
+      <p class="muted">기록 목록에는 세션 1건만 보이고, 종목은 카드 안에 줄로 표시</p>`,
+    achs: `
+      ${ach('platinum', '운동이 일상', '운동을 100번 기록 · 세션 1번 = 1번', '1 / 100', .01)}
+      ${done('bronze', '스쿼트 입문', '스쿼트 줄에서 달성')}
+      ${ach('bronze', '스쿼트 1판', '스쿼트 60kg (바벨 기준)', '10 / 60kg', 10 / 60)}
+      ${done('bronze', '데드리프트 입문', '데드리프트 줄에서 달성')}
+      ${ach('bronze', '1분 버티기', '플랭크 한 번에 60초', '40 / 60초', 40 / 60)}
+      ${done('bronze', '3km 돌파', '러닝 줄의 km 수치')}
+      ${ach('bronze', '첫 5km', '러닝 줄의 km 수치', '4.5 / 5km', .9)}
+      ${ach('gold', '(새로 가능) 러닝 누적 10시간', '같은 줄의 분 수치로 시간 업적도 계산', '0.7 / 10시간', .07)}`,
+    json: `{ "date": "2026-12-07",
+  "categoryId": "cat-fitness",
+  "value": 57, "unit": "분",
+  "tags": ["하체", "웨이트"],
+  "entries": [
+    { "categoryId": "cat-squat",
+      "label": "고블릿", "tags": ["덤벨"],
+      "metrics": [{ "value": 10, "unit": "kg" },
+                  { "value": 30, "unit": "회" }] },
+    { "categoryId": "cat-plank",
+      "metrics": [{ "value": 40, "unit": "초" }] } ] }`,
+    pros: ['하루 운동이 기록 1건 — 목록이 깔끔함', '종목별 업적과 피트니스 전체 업적이 둘 다 정확', '거리·시간·심박을 한 줄에 모두 → 시간 업적 등 새 업적 가능', '기존 기록(value/unit)은 그대로 읽힘 — 이전 불필요'],
+    cons: ['변경 범위가 가장 큼: 엔진(줄 단위 계산·세션 중복 제거), 기록하기 화면, 기록 카드, 백업 형식', 'Life Hub 기록 제안 형식에 entries·metrics 추가 필요 (life-hub 저장소도 수정)', '덤벨·머신 변형을 3대(바벨) kg 업적에서 뺄지 규칙 필요'],
+  },
+  {
+    key: '안 2', name: '여러 수치만 추가', badge: '중간', gray: true,
+    summary: '기록 하나에 수치를 여러 개 넣을 수 있게만 합니다. 종목은 지금처럼 따로 기록하고, 피트니스 횟수 업적은 "운동한 날" 기준으로 바꿔 부풀림을 막습니다.',
+    editor: `
+      <div class="sheet-title">기록하기 <small>12월 7일 (일)</small></div>
+      <div class="row"><div class="field"><label>카테고리</label>스쿼트</div></div>
+      <div class="row"><div class="field"><label>값</label><span class="metrics">${metric('10 kg', 1)}${metric('30 회')}<span class="metric add">+ 수치</span></span></div></div>
+      <div><span class="chip on">#고블릿</span><span class="chip on">#덤벨</span></div>
+      <div class="btn">저장</div>
+      <div class="hint">같은 날 데드리프트·플랭크·세션(피트니스 57분)은 각각 따로 저장 → 4건</div>
+      <div style="height:16px"></div>
+      <div class="sheet-title">기록하기 <small>12월 1일 (월)</small></div>
+      <div class="row"><div class="field"><label>카테고리</label>러닝</div></div>
+      <div class="row"><div class="field"><label>값</label><span class="metrics">${metric('4.5 km', 1)}${metric('40 분')}${metric('최대 190 bpm')}<span class="metric add">+ 수치</span></span></div></div>`,
+    cards: `
+      <div class="rcard"><div class="top"><span>피트니스</span><span>12/7</span></div><div class="val">57 <small>분</small></div><div class="memo">하체 11종목 25세트</div></div>
+      <div class="rcard"><div class="top"><span>스쿼트</span><span>12/7</span></div><div class="val">10 <small>kg · 30회</small></div></div>
+      <div class="rcard"><div class="top"><span>데드리프트</span><span>12/7</span></div><div class="val">12 <small>kg · 30회</small></div></div>
+      <div class="rcard"><div class="top"><span>플랭크</span><span>12/7</span></div><div class="val">40 <small>초</small></div></div>
+      <div class="rcard"><div class="top"><span>러닝</span><span>12/1</span></div><div class="val">4.5 <small>km · 40분 · 최대 190bpm</small></div></div>
+      <p class="muted">기록 목록에 같은 날 4건이 따로 보임</p>`,
+    achs: `
+      ${ach('platinum', '운동한 날 100일', '"100번 기록" → "100일"로 바꿔서 하루 1번만', '1 / 100일', .01)}
+      ${done('bronze', '스쿼트 입문', '')}
+      ${ach('bronze', '스쿼트 1판', '스쿼트 60kg', '10 / 60kg', 10 / 60)}
+      ${ach('bronze', '1분 버티기', '플랭크 60초', '40 / 60초', 40 / 60)}
+      ${ach('bronze', '첫 5km', '러닝 km 수치', '4.5 / 5km', .9)}
+      ${ach('gold', '(새로 가능) 러닝 누적 10시간', '분 수치로 계산', '0.7 / 10시간', .07)}`,
+    json: `{ "date": "2026-12-01",
+  "categoryId": "cat-running",
+  "value": 4.5, "unit": "km",
+  "extra": [{ "value": 40, "unit": "분" },
+            { "value": 190, "unit": "bpm" }],
+  "tags": ["인터벌", "야외"] }`,
+    pros: ['엔진 변경이 작음: 단위가 맞는 수치를 골라 쓰기만 하면 됨', '러닝의 거리·시간 동시 기록 문제 해결', 'Life Hub 제안 형식은 extra 하나만 추가'],
+    cons: ['하루 여러 종목이면 여전히 기록 여러 건 — "난잡함"은 그대로', '세션 기록과 종목 기록의 관계가 데이터에 남지 않음'],
+  },
+  {
+    key: '안 3', name: '형식은 그대로, 기록 규칙만', badge: '코드 변경 없음', gray: true,
+    summary: '저장 형식을 바꾸지 않고 "무엇을 값으로 넣을지" 규칙만 정합니다. 러닝=거리(km), 하루 세션=피트니스(분), 3대=그날 최고 무게(kg), 나머지는 메모.',
+    editor: `
+      <div class="sheet-title">기록하기 <small>12월 1일 (월)</small></div>
+      <div class="row"><div class="field"><label>카테고리</label>러닝</div><div class="field" style="flex:.6"><label>값</label>4.5 km</div></div>
+      <div class="row"><div class="field"><label>메모</label>40분 인터벌, 최대심박 190, 3'34"/km</div></div>
+      <div class="warn">시간·심박은 메모라 업적에 반영되지 않아요</div>
+      <div class="btn">저장</div>
+      <div style="height:16px"></div>
+      <div class="sheet-title">기록하기 <small>12월 7일 (일)</small></div>
+      <div class="row"><div class="field"><label>카테고리</label>스쿼트</div><div class="field" style="flex:.6"><label>값</label>10 kg</div></div>
+      <div class="row"><div class="field"><label>메모</label>고블릿 3×10</div></div>`,
+    cards: `
+      <div class="rcard"><div class="top"><span>피트니스</span><span>12/7</span></div><div class="val">57 <small>분</small></div><div class="memo">하체 11종목 …</div></div>
+      <div class="rcard"><div class="top"><span>스쿼트</span><span>12/7</span></div><div class="val">10 <small>kg</small></div><div class="memo">고블릿 3×10</div></div>
+      <div class="rcard"><div class="top"><span>데드리프트</span><span>12/7</span></div><div class="val">12 <small>kg</small></div></div>
+      <div class="rcard"><div class="top"><span>러닝</span><span>12/1</span></div><div class="val">4.5 <small>km</small></div><div class="memo">40분 인터벌, 최대심박 190</div></div>`,
+    achs: `
+      ${ach('platinum', '운동한 날 100일', '피트니스 횟수 업적은 날 수로 변경', '1 / 100일', .01)}
+      ${ach('bronze', '스쿼트 1판', '스쿼트 60kg', '10 / 60kg', 10 / 60)}
+      ${ach('bronze', '첫 5km', '러닝 km', '4.5 / 5km', .9)}
+      ${none('gold', '러닝 누적 10시간', '시간은 메모에만 있음', '만들 수 없음')}
+      ${none('silver', '스쿼트 1,000회', '횟수는 메모에만 있음', '만들 수 없음')}`,
+    json: `{ "date": "2026-12-01",
+  "categoryId": "cat-running",
+  "value": 4.5, "unit": "km",
+  "memo": "40분 인터벌, 최대심박 190" }`,
+    pros: ['바로 적용 가능, 코드·형식 변경 없음', 'Claude에게 "러닝은 km로" 같은 규칙만 알려 주면 됨'],
+    cons: ['거리와 시간 중 하나만 업적에 반영', '하루 여러 종목은 여전히 여러 건', '규칙을 잊으면 다시 0% 반영'],
+  },
+]
+
+document.getElementById('root').innerHTML = OPTIONS.map(o => `
+  <section class="option">
+    <div class="option-head"><h2>${o.key} · ${o.name}</h2><span class="badge ${o.gray ? 'gray' : ''}">${o.badge}</span></div>
+    <p class="summary">${o.summary}</p>
+    <div class="cols">
+      <div><h3>기록하기 화면</h3><div class="sheet">${o.editor}</div></div>
+      <div><h3>기록 목록</h3>${o.cards}</div>
+      <div><h3>업적 반영 (현재 업적 기준)</h3>${o.achs}</div>
+    </div>
+    <div class="foot">
+      <div class="box good"><b>좋은 점</b><ul>${o.pros.map(p => `<li>${p}</li>`).join('')}</ul></div>
+      <div class="box bad"><b>아쉬운 점 · 비용</b><ul>${o.cons.map(p => `<li>${p}</li>`).join('')}</ul></div>
+      <div class="box"><b>저장 형식 (예)</b><pre>${o.json}</pre></div>
+    </div>
+  </section>`).join('')
+</script>
+</body>
+</html>
