@@ -1,15 +1,33 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { getTier, tint } from '@/constants/tiers.js'
-import { StarFilledIcon, StarIcon } from './Icons.jsx'
+import { glyphFor } from '@/constants/categoryIcons.js'
+import { useAppOptional } from '@/context/AppContext.jsx'
+import { CategoryGlyph } from './CategoryIcons.jsx'
 
 /**
- * Round tier medal. Earned: solid tier colour. Not yet: a faint outline.
+ * Round tier medal. The colour is the tier; the picture inside is the
+ * achievement's own emoji (`icon`) or its category's pictogram (a star when it
+ * has none). Earned: solid tier colour. Not yet: a faint outline.
  * Hidden and not yet earned: a neutral '?' so nothing is given away.
+ *
+ * Pass `achievement` for an achievement's medal, or `tier` alone for a plain
+ * tier badge.
  */
-export default function Medal({ tier, earned = false, hidden = false, size = 40, className = '' }) {
-  const t = getTier(tier)
-  const iconSize = Math.round(size * 0.48)
+export default function Medal({ achievement = null, tier, categoryId, icon, earned = false, hidden = false, size = 40, className = '' }) {
+  const app = useAppOptional()
+  const categories = app?.categories
+  const t = getTier(tier ?? achievement?.tier)
+  const catId = categoryId !== undefined ? categoryId : achievement?.categoryId
+  const emoji = (icon !== undefined ? icon : achievement?.icon) || null
+  const glyph = useMemo(
+    () => (achievement || catId !== undefined ? glyphFor(catId, categories) : 'star'),
+    [achievement, catId, categories],
+  )
+  const iconSize = Math.round(size * 0.5)
   const base = `inline-flex items-center justify-center rounded-full flex-shrink-0 select-none ${className}`
+  const picture = emoji
+    ? <span style={{ fontSize: Math.round(size * 0.48), lineHeight: 1 }}>{emoji}</span>
+    : <CategoryGlyph name={glyph} size={iconSize} strokeWidth={earned ? 2.1 : 1.8} />
 
   if (hidden && !earned) {
     return (
@@ -35,7 +53,7 @@ export default function Medal({ tier, earned = false, hidden = false, size = 40,
         }}
         aria-hidden="true"
       >
-        <StarFilledIcon size={iconSize} />
+        {picture}
       </span>
     )
   }
@@ -43,10 +61,10 @@ export default function Medal({ tier, earned = false, hidden = false, size = 40,
   return (
     <span
       className={base}
-      style={{ width: size, height: size, background: tint(t.hex, 0.1), boxShadow: `inset 0 0 0 1.5px ${tint(t.hex, 0.5)}`, color: t.hex }}
+      style={{ width: size, height: size, background: tint(t.hex, 0.1), boxShadow: `inset 0 0 0 1.5px ${tint(t.hex, 0.5)}`, color: t.hex, opacity: emoji ? 0.55 : 1 }}
       aria-hidden="true"
     >
-      <StarIcon size={iconSize} strokeWidth={1.6} />
+      {picture}
     </span>
   )
 }

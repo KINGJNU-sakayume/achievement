@@ -4,6 +4,7 @@ import Medal from './Medal.jsx'
 import ProgressBar from './ProgressBar.jsx'
 import CategoryPicker from './CategoryPicker.jsx'
 import TagInput from './TagInput.jsx'
+import ManualCheckPicker from './ManualCheckPicker.jsx'
 import { useApp } from '@/context/AppContext.jsx'
 import { useToast } from '@/context/ToastContext.jsx'
 import { useConfirm } from '@/hooks/useConfirm.jsx'
@@ -141,7 +142,7 @@ function ImpactPreview({ impact, isEditing }) {
           const secret = a.isHidden
           return (
             <li key={a.id} className="flex items-center gap-2.5">
-              <Medal tier={a.tier} earned={!secret} hidden={secret} size={24} />
+              <Medal achievement={a} earned={!secret} hidden={secret} size={24} />
               <span className="min-w-0 truncate text-sm font-semibold text-ink">{secret ? '숨겨진 업적' : a.title}</span>
             </li>
           )
@@ -153,7 +154,7 @@ function ImpactPreview({ impact, isEditing }) {
         items={lost}
         render={a => (
           <li key={a.id} className="flex items-center gap-2.5">
-            <Medal tier={a.tier} size={24} />
+            <Medal achievement={a} size={24} />
             <span className="min-w-0 truncate text-sm font-medium text-ink-2">{a.title}</span>
           </li>
         )}
@@ -164,7 +165,7 @@ function ImpactPreview({ impact, isEditing }) {
         showRest={false}
         render={a => (
           <li key={a.id} className="flex items-center gap-2.5">
-            <Medal tier={a.tier} size={24} />
+            <Medal achievement={a} size={24} />
             <span className="flex-1 min-w-0">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="min-w-0 truncate text-sm font-medium text-ink">{a.title}</span>
@@ -186,7 +187,7 @@ function ImpactPreview({ impact, isEditing }) {
 export default function RecordEditorModal({ record = null, categoryId = null, draft = null, draftNote = null, onSaved = null, onClose }) {
   const {
     categories, records, achievements, prefs,
-    addRecord, updateRecord, deleteRecord, setCategoryDefaults,
+    addRecord, updateRecord, deleteRecord, setCategoryDefaults, setManualEarned,
   } = useApp()
   const toast = useToast()
   const { confirm, confirmDialog } = useConfirm()
@@ -201,11 +202,12 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
   const [photoBusy, setPhotoBusy] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [errors, setErrors] = useState({})
+  const [manualIds, setManualIds] = useState([])
   const fileInputRef = useRef(null)
 
   const set = (patch) => setForm(f => ({ ...f, ...patch }))
   const clearError = (field) => setErrors(e => (e[field] ? { ...e, [field]: null } : e))
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial)
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || manualIds.length > 0
 
   const changeCategory = (nextId) => {
     const patch = { categoryId: nextId }
@@ -311,6 +313,9 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
     setErrors(problems)
     if (Object.keys(problems).length > 0) return
     const input = { ...data, value: parseValueInput(data.value).value ?? '', photoUrl: data.photoUrl.trim() }
+
+    // Manual achievements checked off with this record are dated with it.
+    for (const id of manualIds) setManualEarned(id, input.date)
 
     if (isEditing) {
       updateRecord({ ...record, ...input })
@@ -509,6 +514,14 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
             </div>
           )}
         </div>
+
+        <ManualCheckPicker
+          categoryId={form.categoryId}
+          memo={form.memo}
+          tags={form.tags}
+          selected={manualIds}
+          onChange={setManualIds}
+        />
 
         {/* Photo */}
         <div>

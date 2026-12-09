@@ -457,7 +457,7 @@ function AchievementChecklist({ condition: c, onChange, selfId }) {
                   <span className={`w-5 h-5 flex-shrink-0 rounded-md border flex items-center justify-center ${isOn ? 'bg-accent border-accent text-accent-on' : 'border-line-strong'}`}>
                     {isOn && <CheckIcon size={13} strokeWidth={2.6} />}
                   </span>
-                  <Medal tier={a.tier} size={22} earned={a.isEarned} />
+                  <Medal achievement={a} size={22} earned={a.isEarned} />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium text-ink truncate">{a.title}</span>
                     <span className="block text-xs text-ink-3 truncate">

@@ -43,7 +43,7 @@ function RequiredAchievements({ ids, byId, onOpen }) {
       {ids.map(id => byId.get(id)).filter(Boolean).map(req => (
         <li key={req.id}>
           <button type="button" onClick={() => onOpen(req.id)} className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-sunken/60">
-            <Medal tier={req.tier} earned={req.isEarned} hidden={req.isHidden} size={28} />
+            <Medal achievement={req} earned={req.isEarned} hidden={req.isHidden} size={28} />
             <span className="flex-1 min-w-0 truncate text-sm font-medium text-ink">
               {req.isHidden && !req.isEarned ? '숨겨진 업적' : req.title}
             </span>
@@ -109,7 +109,7 @@ export default function AchievementDetailModal({ id, onClose }) {
       }
     >
       <div className="flex items-center gap-4">
-        <Medal tier={a.tier} earned={a.isEarned} hidden={a.isHidden} size={64} />
+        <Medal achievement={a} earned={a.isEarned} hidden={a.isHidden} size={64} />
         <div className="min-w-0">
           <TierLabel tier={a.tier} className="text-sm" />
           <p className="text-sm text-ink-2 truncate">{scopeLabel}</p>

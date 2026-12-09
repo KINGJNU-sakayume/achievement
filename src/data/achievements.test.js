@@ -5,7 +5,7 @@ import { TIER_IDS } from '@/constants/tiers.js'
 import { allowedTiers } from './catalog/tierRules.js'
 import { conditionError, evaluateAchievements, isMetaCondition, normalizeTag } from '@/utils/achievementEvaluator.js'
 import { describeCondition } from '@/utils/achievementText.js'
-import { achievementsCovering, conditionUnits } from '@/utils/suggestions.js'
+import { achievementsCovering, conditionUnits, manualCandidates } from '@/utils/suggestions.js'
 
 const categoryIds = new Set(categories.map(c => c.id))
 const achievementIds = new Set(achievements.map(a => a.id))
@@ -124,3 +124,22 @@ describe('default categories', () => {
     }
   })
 })
+
+describe('manual achievements from a record', () => {
+  it('finds the matching manual achievement from memo and tags, under a parent category too', () => {
+    const found = manualCandidates({
+      categoryId: 'cat-life-milestones', memo: '병장 만기전역', tags: ['전역'], achievements, categories,
+    }).map(a => a.id)
+    expect(found).toContain('ach-life-mil-018') // 전역: 엔딩 크레딧
+    expect(manualCandidates({ categoryId: 'cat-life-milestones', query: '엔딩 크레딧', achievements, categories }).map(a => a.id))
+      .toContain('ach-life-mil-018')
+    expect(manualCandidates({ categoryId: 'cat-running', memo: '전역', achievements, categories })).toEqual([])
+  })
+
+  it('leaves out achievements already earned', () => {
+    const earned = achievements.map(a => (a.id === 'ach-life-mil-018' ? { ...a, isEarned: true } : a))
+    const found = manualCandidates({ categoryId: 'cat-military-milestones', tags: ['전역'], achievements: earned, categories })
+    expect(found.map(a => a.id)).not.toContain('ach-life-mil-018')
+  })
+})
+

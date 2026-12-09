@@ -3,7 +3,7 @@ import { evaluateAchievements, isMetaCondition } from '@/utils/achievementEvalua
 import { getDescendantIds } from '@/utils/categoryTree.js'
 import { generateId } from '@/utils/formatters.js'
 import { getTier } from '@/constants/tiers.js'
-import { createDefaultState, normalizeTags, recordFromInput, stateFromPayload, toBackup, PIN_SLOTS } from '@/lib/appState.js'
+import { createDefaultState, normalizeIcon, normalizeTags, recordFromInput, stateFromPayload, toBackup, PIN_SLOTS } from '@/lib/appState.js'
 import { STORAGE_KEY, isQuotaError, loadAppState, serializeState, writeSerializedState } from '@/lib/localStore.js'
 import { useToast } from './ToastContext.jsx'
 
@@ -127,6 +127,7 @@ function cleanAchievement(input) {
     tier: getTier(input.tier).id,
     condition,
     isHidden: !!input.isHidden,
+    ...(normalizeIcon(input.icon) ? { icon: normalizeIcon(input.icon) } : {}),
     ...(condition.type === 'manual' ? { manualEarnedAt: input.manualEarnedAt ?? null } : {}),
   }
 }
@@ -362,6 +363,11 @@ export function AppProvider({ children }) {
   ])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+}
+
+/** Like useApp, but null outside the provider (for components that work either way). */
+export function useAppOptional() {
+  return useContext(AppContext)
 }
 
 export function useApp() {

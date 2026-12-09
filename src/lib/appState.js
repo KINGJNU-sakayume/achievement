@@ -156,8 +156,15 @@ function normalizeAchievement(a, categoryIds) {
     tier: normalizeTier(a.tier),
     condition,
     isHidden: !!a.isHidden,
+    ...(normalizeIcon(a.icon) ? { icon: normalizeIcon(a.icon) } : {}),
     ...(condition.type === 'manual' ? { manualEarnedAt: isValidDateStr(a.manualEarnedAt) ? a.manualEarnedAt : null } : {}),
   }
+}
+
+/** An achievement's own medal picture: a short emoji or symbol, at most 8 characters. */
+export function normalizeIcon(icon) {
+  const value = typeof icon === 'string' ? icon.trim() : ''
+  return value && [...value].length <= 8 ? value : null
 }
 
 function normalizePrefs(prefs, categoryIds, achievementIds) {

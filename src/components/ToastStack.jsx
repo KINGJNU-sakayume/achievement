@@ -21,7 +21,7 @@ function AchievementToast({ toast, onDismiss }) {
         onClick={() => { openAchievement(a.id); onDismiss() }}
         className="w-full flex items-center gap-3 pl-3.5 pr-10 py-3 text-left"
       >
-        <Medal tier={a.tier} earned size={44} />
+        <Medal achievement={a} earned size={44} />
         <span className="min-w-0">
           <span className="flex items-center gap-2">
             <span className="text-xs font-semibold text-accent-ink">업적 달성</span>

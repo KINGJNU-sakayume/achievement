@@ -54,5 +54,7 @@ export function fingerprintAchievement(a) {
     tier: a.tier ?? null,
     condition: a.condition ?? null,
     isHidden: !!a.isHidden,
+    // Only when set, so achievements without an icon keep their fingerprints.
+    ...(a.icon ? { icon: a.icon } : {}),
   })
 }

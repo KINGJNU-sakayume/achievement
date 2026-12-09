@@ -97,3 +97,51 @@ export function recentUnits(categoryId, records) {
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([unit]) => unit)
 }
+
+/** Words of two or more letters in a text, for loose matching ('병장 만기전역' → ['병장', '만기전역']). */
+function words(text) {
+  return String(text ?? '').toLowerCase().split(/[^0-9a-z가-힣]+/).filter(w => w.length >= 2)
+}
+
+/** Unearned manual (직접 체크) achievements in a category and its subcategories. */
+export function manualPool({ categoryId, achievements, categories }) {
+  if (!categoryId) return []
+  const scope = new Set([categoryId])
+  for (let grew = true; grew;) {
+    grew = false
+    for (const c of categories) {
+      if (c.parentId && scope.has(c.parentId) && !scope.has(c.id)) { scope.add(c.id); grew = true }
+    }
+  }
+  return achievements.filter(a => a.condition?.type === 'manual' && !a.isEarned && scope.has(a.categoryId))
+}
+
+/**
+ * Manual (직접 체크) achievements a record could check off, best match first.
+ * Looks at unearned manual achievements in the record's category and its
+ * subcategories; when `query` is given, only those whose title or description
+ * contains it. Without a query they're ranked by how many words of the memo and
+ * tags appear in the title or description ('전역' → 전역: 엔딩 크레딧).
+ * `achievements` are the evaluated ones (with `isEarned`).
+ */
+export function manualCandidates({ categoryId, memo = '', tags = [], query = '', achievements, categories, limit = 5 }) {
+  const pool = manualPool({ categoryId, achievements, categories })
+  const q = query.trim().toLowerCase()
+  if (q) {
+    return pool.filter(a => `${a.title} ${a.description}`.toLowerCase().includes(q)).slice(0, limit)
+  }
+  const keys = [...new Set([...words(memo), ...tags.flatMap(t => words(normalizeTag(t)))])]
+  if (keys.length === 0) return []
+  const written = keys.join(' ')
+  return pool
+    .map(a => {
+      const text = `${a.title} ${a.description}`.toLowerCase()
+      // Both ways: '전역' in the memo finds 전역: 엔딩 크레딧, and so does '만기전역'.
+      const score = keys.filter(k => text.includes(k)).length + words(a.title).filter(w => written.includes(w)).length
+      return { a, score }
+    })
+    .filter(x => x.score > 0)
+    .sort((x, y) => y.score - x.score)
+    .slice(0, limit)
+    .map(x => x.a)
+}

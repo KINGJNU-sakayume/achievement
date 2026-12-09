@@ -26,6 +26,7 @@ function toForm(a) {
     tier: a.tier,
     condition: JSON.parse(JSON.stringify(a.condition)),
     isHidden: !!a.isHidden,
+    icon: a.icon ?? '',
     ...(a.manualEarnedAt !== undefined ? { manualEarnedAt: a.manualEarnedAt } : {}),
   }
 }
@@ -137,6 +138,17 @@ export default function AchievementEditor({ achievement, onClose }) {
             placeholder="예: 첫 10km 완주"
             maxLength={40}
             data-autofocus={isNew ? '' : undefined}
+          />
+        </Field>
+
+        <Field label="메달 그림 (선택)" htmlFor={`${uid}-icon`} hint="이모지 하나를 넣으면 메달에 카테고리 그림 대신 보여요. 비우면 카테고리 그림이에요.">
+          <input
+            id={`${uid}-icon`}
+            className="input w-28"
+            value={form.icon ?? ''}
+            onChange={e => set({ icon: e.target.value })}
+            placeholder="예: 🏃"
+            maxLength={8}
           />
         </Field>
 

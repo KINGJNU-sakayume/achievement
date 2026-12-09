@@ -49,7 +49,7 @@ function AchievementRow({ achievement: a, categories, rootId, onOpen }) {
   return (
     <li>
       <button type="button" onClick={() => onOpen(a)} className="w-full flex items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-sunken/50">
-        <Medal tier={a.tier} earned={a.isEarned} size={36} />
+        <Medal achievement={a} earned={a.isEarned} size={36} />
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-2">
             <span className="truncate text-base font-semibold text-ink">{a.title}</span>

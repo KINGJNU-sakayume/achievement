@@ -35,7 +35,7 @@ function UnlockRow({ achievement, terms, onOpen }) {
       onClick={onOpen}
       className="w-full flex items-center gap-3 rounded-2xl bg-accent-soft/60 px-4 py-2.5 text-left transition-colors hover:bg-accent-soft"
     >
-      <Medal tier={achievement.tier} earned size={30} />
+      <Medal achievement={achievement} earned size={30} />
       <span className="flex-1 min-w-0">
         <span className="block text-xs font-semibold text-accent-ink">업적 달성</span>
         <span className="block text-base font-semibold text-ink truncate">

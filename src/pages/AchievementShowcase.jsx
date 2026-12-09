@@ -39,7 +39,7 @@ function PinPicker({ slot, pinnedId, earned, categories, onPick, onClear, onClos
                 onClick={() => onPick(a.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${current ? 'bg-accent-soft' : 'hover:bg-sunken'}`}
               >
-                <Medal tier={a.tier} earned size={36} />
+                <Medal achievement={a} earned size={36} />
                 <span className="flex-1 min-w-0">
                   <span className="block text-base font-semibold text-ink truncate">{a.title}</span>
                   <span className="block text-sm text-ink-3 truncate">
@@ -136,7 +136,7 @@ export default function AchievementShowcase() {
             <div className="card p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
               <div className="flex -space-x-2.5">
                 {[...earned].sort(byPrestige).slice(0, 3).map(a => (
-                  <Medal key={a.id} tier={a.tier} earned size={40} className="ring-2 ring-surface" />
+                  <Medal key={a.id} achievement={a} earned size={40} className="ring-2 ring-surface" />
                 ))}
               </div>
               <div className="flex-1 min-w-0">
@@ -157,7 +157,7 @@ export default function AchievementShowcase() {
                     className="w-full h-full min-h-[148px] card p-4 flex flex-col items-center justify-center gap-2 text-center transition-colors hover:border-line-strong"
                     aria-label={`대표 업적 ${slot + 1}: ${a.title} (바꾸기)`}
                   >
-                    <Medal tier={a.tier} earned size={56} />
+                    <Medal achievement={a} earned size={56} />
                     <span className="text-base font-semibold text-ink line-clamp-2">{a.title}</span>
                     <span className="text-xs text-ink-3">{formatDateShort(a.earnedAt)}</span>
                   </button>
@@ -222,7 +222,7 @@ export default function AchievementShowcase() {
                   onClick={() => openAchievement(a.id)}
                   className="w-full h-full rounded-2xl px-2 py-4 flex flex-col items-center gap-2 text-center transition-colors hover:bg-surface"
                 >
-                  <Medal tier={a.tier} earned size={52} />
+                  <Medal achievement={a} earned size={52} />
                   <span className="text-sm font-semibold text-ink line-clamp-2">{a.title}</span>
                   <span className="text-xs text-ink-3">{formatDateShort(a.earnedAt)}</span>
                 </button>

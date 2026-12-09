@@ -29,7 +29,7 @@ export default function AchievementCard({ achievement: a, onClick, showCategory 
       {...interactiveProps}
       className={`group w-full text-left card px-4 py-3.5 flex gap-3.5 transition-colors ${isStatic ? '' : 'hover:border-line-strong hover:bg-sunken/40'} ${className}`}
     >
-      <Medal tier={a.tier} earned={a.isEarned} hidden={a.isHidden} size={44} className="mt-0.5" />
+      <Medal achievement={a} earned={a.isEarned} hidden={a.isHidden} size={44} className="mt-0.5" />
 
       <span className="flex-1 min-w-0">
         {showCategory && !secret && (
