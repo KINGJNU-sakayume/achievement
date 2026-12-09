@@ -78,8 +78,14 @@ function reducer(state, action) {
       return {
         ...state,
         categories: state.categories.filter(c => !removed.has(c.id)),
-        // Records move up to the deleted category's parent (or become uncategorised).
-        records: state.records.map(r => (removed.has(r.categoryId) ? { ...r, categoryId: target.parentId ?? null } : r)),
+        // Records and their exercise rows move up to the deleted category's parent (or become uncategorised).
+        records: state.records.map(r => {
+          const up = id => (removed.has(id) ? target.parentId ?? null : id)
+          const entries = r.entries?.some(e => removed.has(e.categoryId))
+            ? { entries: r.entries.map(e => ({ ...e, categoryId: up(e.categoryId) })) }
+            : {}
+          return removed.has(r.categoryId) || entries.entries ? { ...r, categoryId: up(r.categoryId), ...entries } : r
+        }),
         achievements: withoutCategoryRefs(
           withoutAchievementRefs(state.achievements.filter(a => !removedAchievements.has(a.id)), removedAchievements),
           removed,

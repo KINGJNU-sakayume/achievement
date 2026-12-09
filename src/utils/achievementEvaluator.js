@@ -28,7 +28,7 @@
  */
 
 import { dayIndex, isValidDateStr, periodIndex, todayStr } from './dates.js'
-import { recordValueIn } from './units.js'
+import { partsBest, partsTags, partsTotal, recordParts } from './recordParts.js'
 import { TIER_IDS, getTier } from '../constants/tiers.js'
 
 export const META_CONDITION_TYPES = ['meta_count', 'meta_list', 'meta_clear']
@@ -211,23 +211,37 @@ function createContext(records, categories, today) {
     .sort((a, b) => (a.record.date === b.record.date ? a.index - b.index : a.record.date < b.record.date ? -1 : 1))
     .map(({ record }) => record)
 
+  // A record counts for a scope when its session or any exercise row is in it (once, however
+  // many rows are). Each scope sees a view of the record: its date, the parts inside the scope
+  // and the tags that go with them (utils/recordParts.js).
+  const prepared = chronological.map(record => ({ record, parts: recordParts(record) }))
+  const viewOf = ({ record, parts }, inScope) => {
+    const scoped = inScope ? parts.filter(p => inScope(p.categoryId)) : parts
+    if (scoped.length === 0) return null
+    const tagParts = scoped[0].own ? scoped : [parts[0], ...scoped]
+    return { date: record.date, categoryId: record.categoryId, parts: scoped, tags: partsTags(tagParts), record }
+  }
+
   // Most scopes are single categories, so bucket once instead of filtering
   // every record for every scope.
   const byCategory = new Map()
-  for (const record of chronological) {
-    const list = byCategory.get(record.categoryId)
-    if (list) list.push(record)
-    else byCategory.set(record.categoryId, [record])
+  for (const item of prepared) {
+    for (const id of new Set(item.parts.map(p => p.categoryId))) {
+      const list = byCategory.get(id)
+      if (list) list.push(item)
+      else byCategory.set(id, [item])
+    }
   }
 
+  let all = null
   const scopeCache = new Map()
   function recordsIn(categoryId) {
-    if (!categoryId) return chronological
+    if (!categoryId) return (all ??= prepared.map(item => viewOf(item, null)))
     if (!scopeCache.has(categoryId)) {
       const scope = subtree(categoryId)
-      scopeCache.set(categoryId, scope.size === 1
-        ? byCategory.get(categoryId) ?? []
-        : chronological.filter(r => scope.has(r.categoryId)))
+      const items = scope.size === 1 ? byCategory.get(categoryId) ?? [] : prepared
+      const inScope = id => scope.has(id)
+      scopeCache.set(categoryId, items.map(item => viewOf(item, inScope)).filter(Boolean))
     }
     return scopeCache.get(categoryId)
   }
@@ -258,10 +272,12 @@ function invalid(error) {
 
 // ── Record helpers ────────────────────────────────────────────────────────────
 
-/** A record's value in `unit` when it can count toward a goal, else null. */
-function valueOf(record, unit) {
-  const value = recordValueIn(record, unit)
-  return value != null && value >= 0 ? value : null
+/**
+ * A record's value in `unit` when it can count toward a goal, else null: its total (session
+ * value, or the rows added up; sets multiplied), or with `best` the largest single metric.
+ */
+function valueOf(view, unit, best = false) {
+  return best ? partsBest(view.parts, unit) : partsTotal(view.parts, unit)
 }
 
 function uniqueDates(records) {
@@ -321,7 +337,7 @@ function evaluateRecordCondition(condition, scopeId, ctx) {
       const counted = min == null
         ? records
         : records.filter(r => {
-          const value = valueOf(r, condition.unit)
+          const value = valueOf(r, condition.unit, true)
           return value != null && value >= min - EPSILON
         })
       return result(counted[target - 1]?.date, counted.length, target)
@@ -376,7 +392,7 @@ function evaluateRecordCondition(condition, scopeId, ctx) {
       let best = 0
       let earnedAt = null
       for (const record of records) {
-        const value = valueOf(record, condition.unit)
+        const value = valueOf(record, condition.unit, true)
         if (value == null) continue
         if (value > best) best = value
         if (!earnedAt && value >= target - EPSILON) earnedAt = record.date
@@ -444,10 +460,12 @@ function evaluateRecordCondition(condition, scopeId, ctx) {
       const seen = new Set()
       const firstDates = []
       for (const record of records) {
-        const id = scopeId ? ctx.branchOf(record.categoryId, scopeId) : record.categoryId
-        if (!id || seen.has(id)) continue
-        seen.add(id)
-        firstDates.push(record.date)
+        for (const part of record.parts) {
+          const id = scopeId ? ctx.branchOf(part.categoryId, scopeId) : part.categoryId
+          if (!id || seen.has(id)) continue
+          seen.add(id)
+          firstDates.push(record.date)
+        }
       }
       return result(firstDates[target - 1], seen.size, target)
     }
@@ -485,7 +503,8 @@ function evaluateCrossCategory(condition, ctx) {
   const eventsByDate = new Map()
   sources.forEach((source, sourceIndex) => {
     for (const record of ctx.recordsIn(source.categoryId)) {
-      const value = valueOf(record, condition.unit)
+      // Best-of and latest read one lift (a set); sums take the record's total.
+      const value = valueOf(record, condition.unit, source.aggregation === 'max' || source.aggregation === 'last')
       if (value == null) continue
       if (!eventsByDate.has(record.date)) eventsByDate.set(record.date, [])
       eventsByDate.get(record.date).push({ sourceIndex, value })

@@ -17,6 +17,7 @@ import { getTier } from '@/constants/tiers.js'
 import {
   ChevronDownIcon, ChevronRightIcon, FlameIcon, FolderIcon, LogoMark, MedalIcon, NotebookIcon, PlusIcon,
 } from '@/components/Icons.jsx'
+import { recordInScope } from '@/utils/recordParts.js'
 
 const PREVIEW_COUNT = 3
 
@@ -92,7 +93,7 @@ export default function Dashboard() {
   }, [location.key])
 
   const scope = useMemo(() => (selectedId ? getSubtreeIds(selectedId, categories) : new Set()), [selectedId, categories])
-  const scopedRecords = useMemo(() => records.filter(r => scope.has(r.categoryId)).sort(byNewest), [records, scope])
+  const scopedRecords = useMemo(() => records.filter(r => recordInScope(r, scope)).sort(byNewest), [records, scope])
   const scopedAchievements = useMemo(() => achievements.filter(a => scope.has(a.categoryId)), [achievements, scope])
 
   const inProgress = useMemo(() => scopedAchievements
@@ -115,7 +116,7 @@ export default function Dashboard() {
     const childAchievements = achievements.filter(a => ids.has(a.categoryId))
     return {
       child,
-      recordCount: records.filter(r => ids.has(r.categoryId)).length,
+      recordCount: records.filter(r => recordInScope(r, ids)).length,
       earned: childAchievements.filter(a => a.isEarned).length,
       total: childAchievements.length,
     }

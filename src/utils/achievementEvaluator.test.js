@@ -494,3 +494,96 @@ describe('helpers', () => {
     expect(currentStreak(dates, '2026-01-08')).toBe(0)
   })
 })
+
+describe('workout records (session + exercise rows + several metrics)', () => {
+  // 12/7 하체: one session record, rows for squat and bench, a run in another record.
+  const session = () => rec('fit', '2026-12-07', 57, {
+    unit: '분', tags: ['하체'],
+    entries: [
+      { categoryId: 'squat', label: '고블릿', tags: ['덤벨'], metrics: [{ value: 60, unit: 'kg' }, { value: 10, unit: '회', sets: 3 }] },
+      { categoryId: 'bench', metrics: [{ value: 40, unit: 'kg' }, { value: 8, unit: '회', sets: 3 }] },
+    ],
+  })
+
+  it('counts a session once for the session category and once for each row category', () => {
+    const results = evaluate([
+      ach('fit', 'fit', { type: 'count', target: 2 }),
+      ach('squat', 'squat', { type: 'action' }),
+      ach('str', 'str', { type: 'count', target: 2 }),
+      ach('days', 'str', { type: 'days', target: 1 }),
+    ], [session()])
+    expect(results.get('fit')).toMatchObject({ earned: false, progress: 1 })
+    expect(results.get('squat')).toMatchObject({ earned: true, earnedAt: '2026-12-07' })
+    // Two strength rows in one record are still one workout.
+    expect(results.get('str')).toMatchObject({ earned: false, progress: 1 })
+    expect(results.get('days')).toMatchObject({ earned: true })
+  })
+
+  it('reads values from the rows in scope: best for single, totals with sets multiplied', () => {
+    const results = evaluate([
+      ach('squat-kg', 'squat', { type: 'single', target: 60, unit: 'kg' }),
+      ach('squat-reps-one-set', 'squat', { type: 'single', target: 30, unit: '회' }),
+      ach('squat-reps-total', 'squat', { type: 'cumulative', target: 30, unit: '회' }),
+      ach('str-reps-day', 'str', { type: 'daily_cumulative', target: 54, unit: '회' }),
+      ach('bench-kg', 'bench', { type: 'single', target: 60, unit: 'kg' }),
+    ], [session()])
+    expect(results.get('squat-kg')).toMatchObject({ earned: true, progress: 60 })
+    expect(results.get('squat-reps-one-set')).toMatchObject({ earned: false, progress: 10 })
+    expect(results.get('squat-reps-total')).toMatchObject({ earned: true, progress: 30 })
+    expect(results.get('str-reps-day')).toMatchObject({ earned: true, progress: 54 }) // 30 + 24
+    expect(results.get('bench-kg')).toMatchObject({ earned: false, progress: 40 })
+  })
+
+  it("takes the session's own total when the session is in scope, not the rows on top", () => {
+    const r = rec('fit', '2026-12-07', 57, { unit: '분', entries: [{ categoryId: 'run', metrics: [{ value: 20, unit: '분' }] }] })
+    const results = evaluate([
+      ach('fit-min', 'fit', { type: 'cumulative', target: 100, unit: '분' }),
+      ach('run-min', 'run', { type: 'cumulative', target: 100, unit: '분' }),
+    ], [r])
+    expect(results.get('fit-min')).toMatchObject({ progress: 57 })
+    expect(results.get('run-min')).toMatchObject({ progress: 20 })
+  })
+
+  it('uses extra metrics of a plain record: a run with km and minutes counts for both', () => {
+    const run = rec('run', '2026-12-01', 4.5, { unit: 'km', metrics: [{ value: 40, unit: '분' }, { value: 190, unit: 'bpm' }] })
+    const results = evaluate([
+      ach('km', 'run', { type: 'single', target: 3, unit: 'km' }),
+      ach('hours', 'run', { type: 'cumulative', target: 10, unit: '시간' }),
+    ], [run])
+    expect(results.get('km')).toMatchObject({ earned: true, progress: 4.5 })
+    expect(results.get('hours').progress).toBeCloseTo(0.67, 2)
+  })
+
+  it('a single set is what counts toward one-go rep goals (6+8+8 assisted pull-ups is 8, not 22)', () => {
+    const pullups = rec('str', '2026-12-04', 8, { unit: '회', sets: 3 })
+    const results = evaluate([
+      ach('one-go', 'str', { type: 'single', target: 10, unit: '개' }),
+      ach('total', 'str', { type: 'cumulative', target: 24, unit: '개' }),
+    ], [pullups])
+    expect(results.get('one-go')).toMatchObject({ earned: false, progress: 8 })
+    expect(results.get('total')).toMatchObject({ earned: true, progress: 24 })
+  })
+
+  it('row tags count where the row is; session tags go with the whole session', () => {
+    const results = evaluate([
+      ach('squat-dumbbell', 'squat', { type: 'tag_match', tag: '덤벨' }),
+      ach('bench-dumbbell', 'bench', { type: 'tag_match', tag: '덤벨' }),
+      ach('squat-lower', 'squat', { type: 'tag_match', tag: '하체' }),
+    ], [session()])
+    expect(results.get('squat-dumbbell').earned).toBe(true)
+    expect(results.get('bench-dumbbell').earned).toBe(false)
+    expect(results.get('squat-lower').earned).toBe(true)
+  })
+
+  it('category_count sees every row category, and cross-category best-of reads one lift', () => {
+    const results = evaluate([
+      ach('fit-kinds', 'fit', { type: 'category_count', target: 1 }),
+      ach('str-kinds', 'str', { type: 'category_count', target: 2 }),
+      ach('big', null, { type: 'cross_category_cumulative', unit: 'kg', target: 100, sources: [
+        { categoryId: 'bench', aggregation: 'max' }, { categoryId: 'squat', aggregation: 'max' }] }),
+    ], [session()])
+    expect(results.get('fit-kinds')).toMatchObject({ earned: true, progress: 1 }) // 근력
+    expect(results.get('str-kinds')).toMatchObject({ earned: true, progress: 2 }) // 벤치, 스쿼트
+    expect(results.get('big')).toMatchObject({ earned: true, progress: 100 })
+  })
+})

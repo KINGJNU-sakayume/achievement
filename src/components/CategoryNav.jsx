@@ -13,6 +13,7 @@ import {
   ChevronDownIcon, ChevronRightIcon, DotsIcon, FolderIcon, PencilIcon, PlusIcon,
   SearchIcon, SettingsIcon, StarFilledIcon, StarIcon, TrashIcon,
 } from './Icons.jsx'
+import { recordInScope } from '@/utils/recordParts.js'
 
 // ── Dialogs ──────────────────────────────────────────────────────────────────
 
@@ -241,7 +242,7 @@ export default function CategoryNav({ selectedId, onSelect, showTitle = true }) 
     const subtree = getSubtreeIds(category.id, categories)
     const childCount = subtree.size - 1
     const achievementCount = achievements.filter(a => subtree.has(a.categoryId)).length
-    const recordCount = records.filter(r => subtree.has(r.categoryId)).length
+    const recordCount = records.filter(r => recordInScope(r, subtree)).length
     const parent = categories.find(c => c.id === category.parentId)
     const lines = []
     if (childCount > 0) lines.push(`하위 카테고리 ${childCount}개도 함께 지워져요.`)

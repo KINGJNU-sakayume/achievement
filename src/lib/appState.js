@@ -91,13 +91,67 @@ export function normalizeTags(tags) {
   return out
 }
 
+const numberOrNull = (v) => {
+  if (v === '' || v == null) return null
+  const n = Number(String(v).replace(/,/g, ''))
+  return Number.isFinite(n) ? n : null
+}
+
+/** Repetitions of a value (3 sets of 10): a whole number from 2, else none. */
+function normalizeSets(sets) {
+  const n = numberOrNull(sets)
+  return Number.isInteger(n) && n >= 2 && n <= 999 ? n : null
+}
+
+/** An extra value of a record or exercise row: { value, unit, sets? }. It needs a unit. */
+export function normalizeMetric(m) {
+  if (!m || typeof m !== 'object') return null
+  const value = numberOrNull(m.value)
+  const unit = optionalText(m.unit)
+  if (value == null || value < 0 || !unit) return null
+  const sets = normalizeSets(m.sets)
+  return { value, unit, ...(sets ? { sets } : {}) }
+}
+
+const normalizeMetrics = list => (Array.isArray(list) ? list.map(normalizeMetric).filter(Boolean) : [])
+
+/** An exercise row of a workout record: { categoryId, label?, tags?, metrics }. */
+function normalizeEntry(e, categoryIds) {
+  if (!e || typeof e !== 'object') return null
+  const categoryId = e.categoryId != null && (!categoryIds || categoryIds.has(e.categoryId)) ? e.categoryId : null
+  const label = optionalText(e.label)
+  const tags = normalizeTags(e.tags)
+  const metrics = normalizeMetrics(e.metrics)
+  if (!categoryId && !label && metrics.length === 0) return null
+  return {
+    categoryId,
+    ...(label ? { label: label.slice(0, 40) } : {}),
+    ...(tags.length ? { tags } : {}),
+    metrics,
+  }
+}
+
+/**
+ * The workout parts of a record (see utils/recordParts.js): sets of the main value, extra
+ * metrics and exercise rows, each only when there is one, so plain records keep their shape.
+ */
+function workoutFields(r, value, categoryIds) {
+  const sets = value != null ? normalizeSets(r.sets) : null
+  const metrics = normalizeMetrics(r.metrics)
+  const entries = Array.isArray(r.entries) ? r.entries.map(e => normalizeEntry(e, categoryIds)).filter(Boolean) : []
+  return {
+    ...(sets ? { sets } : {}),
+    ...(metrics.length ? { metrics } : {}),
+    ...(entries.length ? { entries } : {}),
+  }
+}
+
 /**
  * A record as the record form saves it. The value is a number (or empty);
  * a unit without a value means nothing, so it is dropped.
  */
 export function recordFromInput(input) {
-  const raw = input.value === '' || input.value == null ? null : Number(String(input.value).replace(/,/g, ''))
-  const value = Number.isFinite(raw) ? raw : null
+  const value = numberOrNull(input.value)
   return {
     id: input.id || generateId('rec'),
     categoryId: input.categoryId ?? null,
@@ -107,20 +161,23 @@ export function recordFromInput(input) {
     memo: optionalText(input.memo),
     photoUrl: optionalText(input.photoUrl),
     tags: normalizeTags(input.tags),
+    ...workoutFields(input, value, null),
   }
 }
 
 function normalizeRecord(r, categoryIds) {
   const value = r.value === '' || r.value == null ? null : Number(r.value)
+  const finite = Number.isFinite(value) ? value : null
   return {
     id: r.id ? String(r.id) : generateId('rec'),
     categoryId: r.categoryId != null && categoryIds.has(r.categoryId) ? r.categoryId : null,
     date: isValidDateStr(r.date) ? r.date : null,
-    value: Number.isFinite(value) ? value : null,
+    value: finite,
     unit: optionalText(r.unit),
     memo: optionalText(r.memo),
     photoUrl: optionalText(r.photoUrl),
     tags: normalizeTags(r.tags),
+    ...workoutFields(r, finite, categoryIds),
   }
 }
 

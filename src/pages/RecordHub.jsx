@@ -14,6 +14,7 @@ import { addDays, longestStreak, todayStr, uniqueSortedDates } from '@/utils/dat
 import { formatDateWithWeekday, formatNumber } from '@/utils/formatters.js'
 import { JUMP_HIGHLIGHT_MS } from '@/constants/timing.js'
 import { CalendarIcon, ChevronDownIcon, FolderIcon, NotebookIcon, PlusIcon, SearchIcon, XIcon } from '@/components/Icons.jsx'
+import { recordInScope } from '@/utils/recordParts.js'
 
 const GROUPS_PER_PAGE = 30
 const TYPE_FILTERS = [
@@ -77,7 +78,7 @@ export default function RecordHub() {
   const terms = useMemo(() => search.trim().toLowerCase().split(/\s+/).filter(Boolean), [search])
 
   const scopedRecords = useMemo(
-    () => (scope ? records.filter(r => scope.has(r.categoryId)) : records),
+    () => (scope ? records.filter(r => recordInScope(r, scope)) : records),
     [records, scope],
   )
 
@@ -95,6 +96,9 @@ export default function RecordHub() {
           const haystack = [
             r.categoryId ? getCategoryPathLabel(r.categoryId, categories) : '미분류',
             r.memo, (r.tags || []).join(' '), r.value != null ? `${r.value}${r.unit ?? ''}` : '',
+            ...(r.entries || []).flatMap(e => [
+              e.categoryId ? getCategoryPathLabel(e.categoryId, categories) : '', e.label ?? '', (e.tags || []).join(' '),
+            ]),
           ].join(' ')
           if (!matches(haystack)) continue
         }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  createDefaultState, migrateV1, normalizeState, stateFromPayload, toBackup, upgradeCatalog, SCHEMA_VERSION,
+  createDefaultState, migrateV1, normalizeState, recordFromInput, stateFromPayload, toBackup, upgradeCatalog, SCHEMA_VERSION,
 } from './appState.js'
 import { fingerprintAchievement, fingerprintV1Achievement } from './fingerprint.js'
 import { currentCatalogSnapshot, snapshotDigest } from './catalogSnapshot.js'
@@ -301,5 +301,39 @@ describe('payloads', () => {
     })
     expect(state.categories.filter(c => c.parentId === null).map(c => c.id).sort()).toEqual(['a', 'c'])
     expect(state.categories.find(c => c.id === 'c').name).toBe('이름 없는 카테고리')
+  })
+})
+
+describe('workout records', () => {
+  const cats = [{ id: 'fit', name: '피트니스', parentId: null }, { id: 'sq', name: '스쿼트', parentId: 'fit' }]
+
+  it('keeps plain records exactly as they were', () => {
+    const r = recordFromInput({ categoryId: 'fit', date: '2026-12-07', value: '57', unit: '분', tags: [] })
+    expect(Object.keys(r).sort()).toEqual(['categoryId', 'date', 'id', 'memo', 'photoUrl', 'tags', 'unit', 'value'])
+  })
+
+  it('saves sets, extra metrics (with a unit) and exercise rows from the form', () => {
+    const r = recordFromInput({
+      categoryId: 'fit', date: '2026-12-07', value: '8', unit: '회', sets: '3',
+      metrics: [{ value: '40', unit: '분' }, { value: '5', unit: '' }, { value: 'x', unit: 'km' }],
+      entries: [
+        { categoryId: 'sq', label: ' 고블릿 ', tags: ['#덤벨'], metrics: [{ value: '1,000', unit: 'kg' }, { value: '10', unit: '회', sets: '1' }] },
+        { categoryId: null, label: '', metrics: [] },
+      ],
+    })
+    expect(r.sets).toBe(3)
+    expect(r.metrics).toEqual([{ value: 40, unit: '분' }])
+    expect(r.entries).toEqual([{ categoryId: 'sq', label: '고블릿', tags: ['덤벨'], metrics: [{ value: 1000, unit: 'kg' }, { value: 10, unit: '회' }] }])
+  })
+
+  it('drops sets without a value, and rows of deleted categories lose their category on load', () => {
+    const state = normalizeState({
+      categories: cats, achievements: [],
+      records: [{ id: 'r', categoryId: 'fit', date: '2026-12-07', value: null, sets: 3, tags: [],
+        entries: [{ categoryId: 'gone', label: '런지', metrics: [{ value: 10, unit: 'kg', sets: 2 }] }] }],
+    })
+    const [r] = state.records
+    expect(r.sets).toBeUndefined()
+    expect(r.entries).toEqual([{ categoryId: null, label: '런지', metrics: [{ value: 10, unit: 'kg', sets: 2 }] }])
   })
 })
