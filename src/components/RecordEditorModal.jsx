@@ -5,13 +5,14 @@ import ProgressBar from './ProgressBar.jsx'
 import CategoryPicker from './CategoryPicker.jsx'
 import TagInput from './TagInput.jsx'
 import ManualCheckPicker from './ManualCheckPicker.jsx'
+import { ExtraMetrics, WorkoutEntries, recordToEntryForm, workoutError, workoutInput, workoutToForm } from './WorkoutFields.jsx'
 import { useApp } from '@/context/AppContext.jsx'
 import { useToast } from '@/context/ToastContext.jsx'
 import { useConfirm } from '@/hooks/useConfirm.jsx'
 import { getTier } from '@/constants/tiers.js'
 import { recordFromInput } from '@/lib/appState.js'
 import { addDays, isValidDateStr, todayStr } from '@/utils/dates.js'
-import { getDirectChildren } from '@/utils/categoryTree.js'
+import { getDescendantIds, getDirectChildren } from '@/utils/categoryTree.js'
 import { imageFileToDataUrl } from '@/utils/image.js'
 import { achievementUnits, recentUnits, suggestTags } from '@/utils/suggestions.js'
 import { evaluateAchievements, isMetaCondition, normalizeTag } from '@/utils/achievementEvaluator.js'
@@ -50,6 +51,7 @@ function initialForm(record, categoryId, prefs, achievements, categories, draft)
       memo: draft.memo ?? '',
       photoUrl: '',
       tags: [...(draft.tags ?? [])],
+      ...workoutToForm(draft),
     }
   }
   if (record) {
@@ -61,11 +63,12 @@ function initialForm(record, categoryId, prefs, achievements, categories, draft)
       memo: record.memo ?? '',
       photoUrl: record.photoUrl ?? '',
       tags: [...(record.tags || [])],
+      ...workoutToForm(record),
     }
   }
   const startCategory = categoryId ?? prefs.lastCategoryId ?? null
   const start = startingValues(startCategory, prefs, achievements, categories)
-  return { categoryId: startCategory, date: todayStr(), value: '', unit: start.unit, memo: '', photoUrl: '', tags: start.tags }
+  return { categoryId: startCategory, date: todayStr(), value: '', unit: start.unit, memo: '', photoUrl: '', tags: start.tags, ...workoutToForm(null) }
 }
 
 /** The form with a unit typed into the value box ('5km') moved to the unit field. */
@@ -80,20 +83,22 @@ function byTier(a, b) {
 }
 
 /** What saving this record would change: achievements gained, lost, or moved forward. */
-function useImpact({ form, record, records, achievements, categories }) {
+function useImpact({ form, record, records, achievements, categories, absorbIds }) {
   // Memo and photo never change an achievement, so typing there doesn't re-evaluate.
-  const key = JSON.stringify([form.categoryId, form.date, form.value, form.unit, form.tags])
+  const key = JSON.stringify([form.categoryId, form.date, form.value, form.unit, form.tags, workoutError(form) ? null : workoutInput(form), absorbIds])
   const deferredKey = useDeferredValue(key)
   return useMemo(() => {
-    const [categoryId, date, value, unit, tags] = JSON.parse(deferredKey)
+    const [categoryId, date, value, unit, tags, workout, absorbed] = JSON.parse(deferredKey)
+    if (!workout) return null
     if (!categoryId || !isValidDateStr(date) || date > todayStr()) return null
     const parsed = parseValueInput(value)
     if (parsed.error || (parsed.value != null && parsed.value < 0)) return null
 
     const draft = recordFromInput({
-      id: record?.id ?? DRAFT_ID, categoryId, date, value: parsed.value ?? '', unit: parsed.unit ?? unit, tags,
+      id: record?.id ?? DRAFT_ID, categoryId, date, value: parsed.value ?? '', unit: parsed.unit ?? unit, tags, ...workout,
     })
-    const nextRecords = record ? records.map(r => (r.id === record.id ? draft : r)) : [...records, draft]
+    const kept = records.filter(r => !absorbed.includes(r.id))
+    const nextRecords = record ? kept.map(r => (r.id === record.id ? draft : r)) : [...kept, draft]
     const after = evaluateAchievements(achievements, nextRecords, categories)
 
     const gained = []
@@ -187,7 +192,7 @@ function ImpactPreview({ impact, isEditing }) {
 export default function RecordEditorModal({ record = null, categoryId = null, draft = null, draftNote = null, onSaved = null, onClose }) {
   const {
     categories, records, achievements, prefs,
-    addRecord, updateRecord, deleteRecord, setCategoryDefaults, setManualEarned,
+    addRecord, updateRecord, deleteRecord, mergeRecords, setCategoryDefaults, setManualEarned,
   } = useApp()
   const toast = useToast()
   const { confirm, confirmDialog } = useConfirm()
@@ -203,11 +208,12 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
   const [dragOver, setDragOver] = useState(false)
   const [errors, setErrors] = useState({})
   const [manualIds, setManualIds] = useState([])
+  const [absorbIds, setAbsorbIds] = useState([])
   const fileInputRef = useRef(null)
 
   const set = (patch) => setForm(f => ({ ...f, ...patch }))
   const clearError = (field) => setErrors(e => (e[field] ? { ...e, [field]: null } : e))
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || manualIds.length > 0
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || manualIds.length > 0 || absorbIds.length > 0
 
   const changeCategory = (nextId) => {
     const patch = { categoryId: nextId }
@@ -224,6 +230,33 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
 
   const subcategories = form.categoryId ? getDirectChildren(form.categoryId, categories) : []
 
+  // The latest other workout in this category, to start from the same exercises.
+  const lastWorkout = useMemo(() => {
+    if (!form.categoryId) return null
+    let latest = null
+    for (const r of records) {
+      if (r.id === record?.id || r.categoryId !== form.categoryId || !r.entries?.length) continue
+      if (!latest || r.date >= latest.date) latest = r
+    }
+    return latest
+  }, [form.categoryId, records, record])
+  const showEntries = form.entries.length > 0 || subcategories.length > 0
+
+  // Same-day records in subcategories (스쿼트 next to the 피트니스 session) that can become rows.
+  // Ones with a photo or rows of their own stay separate.
+  const mergeable = useMemo(() => {
+    if (!form.categoryId || !isValidDateStr(form.date)) return []
+    const below = new Set(getDescendantIds(form.categoryId, categories))
+    return records.filter(r => r.id !== record?.id && r.date === form.date && below.has(r.categoryId)
+      && !r.entries?.length && !r.photoUrl && !absorbIds.includes(r.id))
+  }, [form.categoryId, form.date, records, record, categories, absorbIds])
+  const mergeSameDay = () => {
+    const rows = mergeable.map(r => recordToEntryForm(r, form.tags, achievementUnits(r.categoryId, achievements, categories)[0]))
+    const memos = mergeable.map(r => r.memo).filter(m => m && !form.memo.includes(m))
+    set({ entries: [...form.entries, ...rows], memo: [form.memo, ...memos].filter(Boolean).join('\n') })
+    setAbsorbIds(ids => [...ids, ...mergeable.map(r => r.id)])
+  }
+
   const tagSuggestions = useMemo(
     () => (form.categoryId ? suggestTags({ categoryId: form.categoryId, achievements, categories, records, exclude: form.tags }) : []),
     [form.categoryId, form.tags, achievements, categories, records],
@@ -236,7 +269,7 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
     () => [...new Set([...units, ...(form.categoryId ? recentUnits(form.categoryId, records) : [])])],
     [units, form.categoryId, records],
   )
-  const impact = useImpact({ form, record, records, achievements, categories })
+  const impact = useImpact({ form, record, records, achievements, categories, absorbIds })
 
   // ── Value and unit ──
   const parsedValue = parseValueInput(form.value)
@@ -301,6 +334,8 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
     const parsed = parseValueInput(data.value)
     if (parsed.error) next.value = '숫자로 입력해 주세요. 예: 5.2, 1,000, 5km'
     else if (parsed.value != null && parsed.value < 0) next.value = '0 이상의 값을 입력해 주세요.'
+    const workout = workoutError(data)
+    if (workout) next.workout = workout
     const photoUrl = data.photoUrl.trim()
     if (photoMode === 'url' && photoUrl && !PHOTO_URL_RE.test(photoUrl)) next.photoUrl = '사진 링크는 http:// 또는 https://로 시작해야 해요.'
     return next
@@ -312,21 +347,25 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
     const problems = validate(data)
     setErrors(problems)
     if (Object.keys(problems).length > 0) return
-    const input = { ...data, value: parseValueInput(data.value).value ?? '', photoUrl: data.photoUrl.trim() }
+    const input = { ...data, value: parseValueInput(data.value).value ?? '', photoUrl: data.photoUrl.trim(), ...workoutInput(data) }
 
     // Manual achievements checked off with this record are dated with it.
     for (const id of manualIds) setManualEarned(id, input.date)
 
     if (isEditing) {
-      updateRecord({ ...record, ...input })
-      toast.success('기록을 수정했어요.')
+      if (absorbIds.length > 0) mergeRecords({ ...record, ...input }, absorbIds)
+      else {
+        updateRecord({ ...record, ...input })
+        toast.success('기록을 수정했어요.')
+      }
     } else {
-      const saved = addRecord(draft ? { ...input, id: draft.id } : input)
+      const full = draft ? { ...input, id: draft.id } : input
+      const saved = absorbIds.length > 0 ? mergeRecords(full, absorbIds) : addRecord(full)
       // Remember the unit the first time one is used in a category.
       if (saved.unit && !prefs.categoryDefaults[saved.categoryId]?.defaultUnit) {
         setCategoryDefaults(saved.categoryId, { defaultUnit: saved.unit })
       }
-      toast.success('기록을 저장했어요.')
+      if (absorbIds.length === 0) toast.success('기록을 저장했어요.')
       onSaved?.(saved)
     }
     onClose()
@@ -389,7 +428,7 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
                   </button>
                 ))}
               </div>
-              <p className="field-hint">여기에 바로 기록하면 하위 카테고리의 업적에는 반영되지 않아요.</p>
+              <p className="field-hint">여기에 바로 적은 값은 하위 카테고리 업적에 반영되지 않아요. 아래 '종목'에 나눠 적으면 반영돼요.</p>
             </>
           )}
           {errors.categoryId && <p className="field-error">{errors.categoryId}</p>}
@@ -426,7 +465,7 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
 
         {/* Value + unit */}
         <div>
-          <div className="grid grid-cols-[1fr_120px] gap-2">
+          <div className="grid grid-cols-[1fr_96px_64px] sm:grid-cols-[1fr_120px_72px] gap-2">
             <div>
               <label className="field-label" htmlFor={`${uid}-value`}>값 <span className="font-normal text-ink-3">(선택)</span></label>
               <input
@@ -458,7 +497,26 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
                 {unitOptions.map(u => <option key={u} value={u} />)}
               </datalist>
             </div>
+            <div>
+              <label className="field-label" htmlFor={`${uid}-sets`}>세트</label>
+              <input
+                id={`${uid}-sets`}
+                type="text"
+                inputMode="numeric"
+                className="input tabular text-center px-2"
+                value={form.sets}
+                onChange={e => { set({ sets: e.target.value }); clearError('workout') }}
+                placeholder="—"
+                autoComplete="off"
+              />
+            </div>
           </div>
+          <ExtraMetrics
+            uid={uid}
+            metrics={form.metrics}
+            unitOptions={unitOptions}
+            onChange={metrics => { set({ metrics }); clearError('workout') }}
+          />
           {errors.value && <p className="field-error">{errors.value}</p>}
           {!errors.value && unitNote && (
             unitNote.warn ? (
@@ -471,6 +529,20 @@ export default function RecordEditorModal({ record = null, categoryId = null, dr
             )
           )}
         </div>
+
+        {showEntries && (
+          <WorkoutEntries
+            uid={uid}
+            entries={form.entries}
+            parentCategoryId={form.categoryId}
+            lastWorkout={lastWorkout}
+            onLoadLast={() => set({ entries: workoutToForm(lastWorkout).entries })}
+            mergeable={mergeable}
+            onMerge={mergeSameDay}
+            onChange={entries => { set({ entries }); clearError('workout') }}
+          />
+        )}
+        {errors.workout && <p className="field-error -mt-3">{errors.workout}</p>}
 
         <ImpactPreview impact={impact} isEditing={isEditing} />
 

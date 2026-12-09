@@ -2,7 +2,7 @@ import React from 'react'
 import { useApp } from '@/context/AppContext.jsx'
 import { useUI } from '@/context/UIContext.jsx'
 import { getCategoryPath } from '@/utils/categoryTree.js'
-import { formatAmount, formatDayLabel } from '@/utils/formatters.js'
+import { formatDayLabel, formatMetric } from '@/utils/formatters.js'
 
 function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -34,6 +34,12 @@ export default function RecordCard({ record, showDate = false, relativeTo = null
     : '미분류'
   const meta = [showDate && formatDayLabel(record.date), categoryLabel].filter(Boolean)
   const hasValue = record.value != null
+  const extras = (record.metrics || []).map(formatMetric)
+  const entries = record.entries || []
+  const entryName = e => {
+    const name = e.categoryId ? categories.find(c => c.id === e.categoryId)?.name : null
+    return [name ?? '종목', e.label && `(${e.label})`].filter(Boolean).join(' ')
+  }
 
   return (
     <button
@@ -50,7 +56,25 @@ export default function RecordCard({ record, showDate = false, relativeTo = null
         )}
         {hasValue && (
           <span className="block mt-0.5 text-lg font-bold text-ink tabular tracking-tight">
-            {formatAmount(record.value, record.unit)}
+            {formatMetric(record)}
+            {(extras.length > 0 || entries.length > 0) && (
+              <span className="ml-1.5 text-sm font-medium text-ink-2 tracking-normal">
+                {[...extras, entries.length > 0 && `${entries.length}종목`].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </span>
+        )}
+        {!hasValue && extras.length > 0 && (
+          <span className="block mt-0.5 text-sm font-medium text-ink-2 tabular">{extras.join(' · ')}</span>
+        )}
+        {entries.length > 0 && (
+          <span className="mt-1.5 block space-y-0.5 text-sm">
+            {entries.map((e, i) => (
+              <span key={i} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-ink-2"><Highlight text={entryName(e)} terms={highlightTerms} /></span>
+                <span className="flex-shrink-0 text-ink tabular">{e.metrics.map(formatMetric).join(' · ')}</span>
+              </span>
+            ))}
           </span>
         )}
         {record.memo && (
@@ -58,7 +82,7 @@ export default function RecordCard({ record, showDate = false, relativeTo = null
             <Highlight text={record.memo} terms={highlightTerms} />
           </span>
         )}
-        {!hasValue && !record.memo && (
+        {!hasValue && !record.memo && extras.length === 0 && entries.length === 0 && (
           <span className="block mt-1 text-base text-ink-2">기록했어요</span>
         )}
         {record.tags?.length > 0 && (

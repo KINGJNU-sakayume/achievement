@@ -47,6 +47,20 @@ function reducer(state, action) {
       return { ...state, records: state.records.map(r => (r.id === action.record.id ? action.record : r)) }
     case 'RECORD_DELETE':
       return { ...state, records: state.records.filter(r => r.id !== action.id) }
+    case 'RECORDS_MERGE': {
+      // A session saved with other records folded in as its exercise rows.
+      const removed = new Set(action.removeIds)
+      const rest = state.records.filter(r => !removed.has(r.id))
+      const exists = rest.some(r => r.id === action.record.id)
+      return { ...state, records: exists ? rest.map(r => (r.id === action.record.id ? action.record : r)) : [...rest, action.record] }
+    }
+    case 'RECORDS_UNMERGE': {
+      const records = action.previous
+        ? state.records.map(r => (r.id === action.previous.id ? action.previous : r))
+        : state.records.filter(r => r.id !== action.id)
+      for (const { record, index } of action.removed) records.splice(Math.min(index, records.length), 0, record)
+      return { ...state, records }
+    }
 
     case 'ACHIEVEMENT_ADD':
       return { ...state, achievements: [...state.achievements, action.achievement] }
@@ -255,6 +269,30 @@ export function AppProvider({ children }) {
     })
   }, [toast])
 
+  /**
+   * Save a record and delete `removeIds` in one step — records folded into it as exercise rows.
+   * The toast can undo both.
+   */
+  const mergeRecords = useCallback((input, removeIds) => {
+    const record = recordFromInput(input)
+    const before = stateRef.current.records
+    const previous = before.find(r => r.id === record.id) ?? null
+    const removed = before
+      .map((r, index) => ({ record: r, index }))
+      .filter(({ record: r }) => removeIds.includes(r.id))
+    dispatch({ type: 'RECORDS_MERGE', record, removeIds })
+    toast.success(`기록 ${removed.length}개를 이 운동의 종목으로 합쳤어요.`, {
+      action: {
+        label: '되돌리기',
+        onClick: () => {
+          quietRef.current = true
+          dispatch({ type: 'RECORDS_UNMERGE', id: record.id, previous, removed })
+        },
+      },
+    })
+    return record
+  }, [toast])
+
   // ── Achievements ──
   const saveAchievement = useCallback((input) => {
     const achievement = cleanAchievement(input)
@@ -355,14 +393,14 @@ export function AppProvider({ children }) {
     storageNotice,
     dismissStorageNotice: () => setStorageNotice(null),
     pinSlots: PIN_SLOTS,
-    addRecord, updateRecord, deleteRecord,
+    addRecord, updateRecord, deleteRecord, mergeRecords,
     saveAchievement, deleteAchievement, setManualEarned,
     addCategory, renameCategory, moveCategory, deleteCategory,
     setPrefs, toggleFavorite, setPinned, pinAchievement, unpinAchievement, setCategoryDefaults,
     exportBackup, importBackup, resetAll,
   }), [
     state.categories, state.records, state.prefs, achievements, storageError, storageNotice,
-    addRecord, updateRecord, deleteRecord, saveAchievement, deleteAchievement, setManualEarned,
+    addRecord, updateRecord, deleteRecord, mergeRecords, saveAchievement, deleteAchievement, setManualEarned,
     addCategory, renameCategory, moveCategory, deleteCategory,
     setPrefs, toggleFavorite, setPinned, pinAchievement, unpinAchievement, setCategoryDefaults,
     exportBackup, importBackup, resetAll,

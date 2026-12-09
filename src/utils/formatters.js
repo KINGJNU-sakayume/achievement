@@ -64,6 +64,12 @@ export function formatAmount(value, unit) {
   return `${formatNumber(value)}${unit ? unit.trim() : ''}`
 }
 
+/** One metric of a record or exercise row: '10kg', '10회 × 3'. */
+export function formatMetric(metric) {
+  const amount = formatAmount(metric.value, metric.unit)
+  return metric.sets > 1 ? `${amount} × ${metric.sets}` : amount
+}
+
 export function generateId(prefix = 'id') {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
