@@ -207,7 +207,13 @@ const conditionText = p => ({
 })[p.conditionType]
 export const describeProposal = p => p.kind === 'achievement'
   ? `새 업적 '${p.title}' · ${[p.category ?? '모든 기록', conditionText(p), tierLabel(p.tier)].join(' · ')}`
-  : [p.category, p.value != null ? `${formatNumber(p.value)}${p.unit ?? ''}` : null, shortDate(p.date)].filter(Boolean).join(' · ')
+  : [
+    p.category,
+    p.value != null ? `${formatNumber(p.value)}${p.unit ?? ''}${p.sets ? ` × ${p.sets}` : ''}` : null,
+    ...(p.metrics ?? []).map(m => `${formatNumber(m.value)}${m.unit}`),
+    p.entries?.length ? `${p.entries.length}종목 (${p.entries.map(e => e.category).join(', ')})` : null,
+    shortDate(p.date),
+  ].filter(Boolean).join(' · ')
 
 /** Under the top bar: proposals waiting for review, and connection messages. */
 export function LifeHubBanner() {

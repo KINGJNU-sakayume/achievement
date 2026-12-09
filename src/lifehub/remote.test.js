@@ -185,6 +185,26 @@ describe('card approvals and custom achievements', () => {
     expect(achievementFor({ ...def, category: '러닝' }, 'cat-running').categoryId).toBe('cat-running')
   })
 
+  it('takes a workout: sets, extra metrics and exercise rows; rows need exact categories to save without asking', () => {
+    const payload = {
+      category: '러닝', date: '2026-11-02', value: 4.5, unit: 'km',
+      metrics: [{ value: 40, unit: '분' }, { value: 190, unit: 'bpm' }],
+      entries: [{ category: '러닝', label: '인터벌', metrics: [{ value: 8, unit: '회', sets: 3 }] }],
+    }
+    const p = parseProposal(hubItem('activity_record', payload))
+    expect(p).toMatchObject({ metrics: [{ value: 40, unit: '분' }, { value: 190, unit: 'bpm' }], entries: [{ category: '러닝', label: '인터벌' }] })
+    const plan = autoPlan(p, categories, true)
+    expect(plan.draft.entries).toEqual([{ categoryId: 'cat-running', label: '인터벌', tags: [], metrics: [{ value: 8, unit: '회', sets: 3 }] }])
+    expect(autoPlan({ ...p, entries: [{ ...p.entries[0], category: '달리기' }] }, categories, true)).toBeNull()
+    for (const bad of [
+      { metrics: [{ value: 40 }] }, // a metric needs a unit
+      { metrics: [{ value: 40, unit: '분', note: 'x' }] },
+      { entries: [{ label: '인터벌', metrics: [] }] },
+      { sets: 3, value: undefined, unit: undefined },
+      { sets: 1 },
+    ]) expect(parseProposal(hubItem('activity_record', { ...payload, ...bad }))).toBeNull()
+  })
+
   it('flags a proposed achievement that repeats one the owner has, and never saves it without asking', () => {
     const def = parseProposal(hubItem('achievement_definition', { title: '러너의 첫 50km', category: '러닝', tier: 'gold', condition_type: 'total', target: 50, unit: 'km' }))
     const have = [{ id: 'ach-run-050', title: '50km 러너', categoryId: 'cat-running', condition: { type: 'cumulative', target: 50, unit: 'km' } }]

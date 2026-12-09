@@ -65,21 +65,41 @@ export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'diamond']
 const CONDITIONS = ['count', 'total', 'streak', 'tag', 'tag_count']
 const whole = v => Number.isInteger(v) && v >= 1 && v <= 100000
 
+const amount = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e9
+const setCount = v => v === undefined || (Number.isInteger(v) && v >= 2 && v <= 999)
+const tagList = v => v === undefined || (Array.isArray(v) && v.length > 0 && v.length <= 10 &&
+  v.every(t => text(t, 30)) && new Set(v.map(t => t.trim())).size === v.length)
+const cleanTags = v => (v ?? []).map(t => t.trim().replace(/^#+/, ''))
+
+// Workout parts (utils/recordParts.js): extra metrics, each with a unit, and exercise rows by category name.
+const metricOk = m => isObj(m) && only(m, ['value', 'unit', 'sets']) && amount(m.value) && text(m.unit, 20) && setCount(m.sets)
+const metricList = (v, max) => v === undefined || (Array.isArray(v) && v.length > 0 && v.length <= max && v.every(metricOk))
+const cleanMetrics = v => (v ?? []).map(m => ({ value: m.value, unit: m.unit.trim(), ...(m.sets ? { sets: m.sets } : {}) }))
+const entryOk = e => isObj(e) && only(e, ['category', 'label', 'tags', 'metrics']) && text(e.category, 60) &&
+  optText(e.label, 40) && tagList(e.tags) && metricList(e.metrics, 10)
+
 function parseRecord(p) {
-  if (!only(p, ['category', 'date', 'value', 'unit', 'tags', 'memo']) || !text(p.category, 60) || !validDate(p.date) ||
-    !optText(p.unit, 20) || !optText(p.memo, 500)) return null
-  if (p.value !== undefined && (typeof p.value !== 'number' || !Number.isFinite(p.value) || p.value < 0 || p.value > 1e9)) return null
-  if (p.unit !== undefined && p.value === undefined) return null
-  if (p.tags !== undefined && (!Array.isArray(p.tags) || p.tags.length === 0 || p.tags.length > 10 ||
-    !p.tags.every(t => text(t, 30)) || new Set(p.tags.map(t => t.trim())).size !== p.tags.length)) return null
+  if (!only(p, ['category', 'date', 'value', 'unit', 'sets', 'tags', 'memo', 'metrics', 'entries']) || !text(p.category, 60) ||
+    !validDate(p.date) || !optText(p.unit, 20) || !optText(p.memo, 500)) return null
+  if (p.value !== undefined && !amount(p.value)) return null
+  if ((p.unit !== undefined || p.sets !== undefined) && p.value === undefined) return null
+  if (!setCount(p.sets) || !tagList(p.tags) || !metricList(p.metrics, 10)) return null
+  if (p.entries !== undefined && (!Array.isArray(p.entries) || p.entries.length === 0 || p.entries.length > 20 || !p.entries.every(entryOk))) return null
   return {
     kind: 'record',
     category: p.category.trim(),
     date: p.date,
     value: p.value ?? null,
     unit: p.unit?.trim() ?? null,
-    tags: (p.tags ?? []).map(t => t.trim().replace(/^#+/, '')),
+    tags: cleanTags(p.tags),
     memo: p.memo?.trim() ?? null,
+    ...(p.sets ? { sets: p.sets } : {}),
+    ...(p.metrics ? { metrics: cleanMetrics(p.metrics) } : {}),
+    ...(p.entries ? {
+      entries: p.entries.map(e => ({
+        category: e.category.trim(), label: e.label?.trim() ?? null, tags: cleanTags(e.tags), metrics: cleanMetrics(e.metrics),
+      })),
+    } : {}),
   }
 }
 
@@ -236,7 +256,12 @@ export function autoPlan(proposal, categories, autoApply, today = todayStr(), ac
   // A future date goes through the record editor, which refuses it.
   if (proposal.date > today) return null
   const categoryId = exactCategory(proposal.category, categories)
-  return categoryId ? { kind: 'record', draft: { ...draftFor(proposal, categories), categoryId } } : null
+  // Exercise rows must name exact categories too; otherwise the owner picks them in the editor.
+  const rowIds = (proposal.entries ?? []).map(e => exactCategory(e.category, categories))
+  if (!categoryId || rowIds.some(id => !id)) return null
+  const draft = draftFor(proposal, categories)
+  const entries = draft.entries ? { entries: draft.entries.map((e, i) => ({ ...e, categoryId: rowIds[i] })) } : {}
+  return { kind: 'record', draft: { ...draft, categoryId, ...entries } }
 }
 
 /** What the record editor starts with for a proposal. */
@@ -249,6 +274,11 @@ export function draftFor(proposal, categories) {
     unit: proposal.unit,
     tags: proposal.tags,
     memo: proposal.memo,
+    ...(proposal.sets ? { sets: proposal.sets } : {}),
+    ...(proposal.metrics ? { metrics: proposal.metrics } : {}),
+    ...(proposal.entries ? {
+      entries: proposal.entries.map(e => ({ categoryId: matchCategory(e.category, categories), label: e.label, tags: e.tags, metrics: e.metrics })),
+    } : {}),
   }
 }
 
