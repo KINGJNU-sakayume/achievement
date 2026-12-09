@@ -24,20 +24,21 @@ function TopBar() {
   const { status } = useLifeHub()
   return (
     <header className="sticky top-0 z-30 h-14 bg-paper/90 backdrop-blur border-b border-line">
-      <div className="h-full px-4 md:px-6 flex items-center gap-8">
-        <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 rounded-lg">
+      {/* Desktop: logo · tabs in the middle (underlined when current) · settings, so the bar stays balanced. */}
+      <div className="h-full px-4 md:px-6 flex items-center md:grid md:grid-cols-[1fr_auto_1fr] gap-6">
+        <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 justify-self-start rounded-lg">
           <LogoMark size={28} />
           <span className="text-md font-bold tracking-tight text-ink">업적 라이브러리</span>
         </Link>
-        <nav className="hidden md:flex items-center gap-1" aria-label="주요 메뉴">
+        <nav className="hidden md:flex h-full items-stretch gap-6" aria-label="주요 메뉴">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) => [
-                'flex items-center gap-2 h-9 px-3 rounded-lg text-base transition-colors',
-                isActive ? 'bg-accent-soft text-accent-ink font-semibold' : 'text-ink-2 font-medium hover:bg-sunken hover:text-ink',
+                'flex items-center gap-2 px-1 text-base border-b-[2.5px] -mb-px transition-colors',
+                isActive ? 'border-accent text-ink font-semibold' : 'border-transparent text-ink-2 font-medium hover:text-ink hover:border-line-strong',
               ].join(' ')}
             >
               <Icon size={18} />
@@ -45,8 +46,10 @@ function TopBar() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex-1" />
-        <SettingsButton attention={status === 'attention'} onClick={openSettings} />
+        <div className="flex-1 md:hidden" />
+        <div className="justify-self-end">
+          <SettingsButton attention={status === 'attention'} onClick={openSettings} />
+        </div>
       </div>
     </header>
   )
