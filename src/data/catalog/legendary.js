@@ -17,7 +17,7 @@ export default [
   define('ach-legend-power-009', 'cat-power-fame', 'platinum', "베스트셀러 저자", "내 책이 주요 베스트셀러 목록에 올라 보세요.", manual()),
   define('ach-legend-power-010', 'cat-power-fame', 'gold', "공식 수상식 무대", "전국 단위 또는 큰 기관의 공식 상을 받아 보세요.", manual()),
   define('ach-legend-power-011', 'cat-power-fame', 'platinum', "국가 훈장·포상", "국가 차원의 훈장이나 포상을 받아 보세요.", manual()),
-  define('ach-legend-power-012', 'cat-power-fame', 'silver', "선거 후보 등록", "공식 선거에 후보로 등록해 보세요.", manual()),
+  define('ach-legend-power-012', 'cat-power-fame', 'platinum', "선거 후보 등록", "공식 선거에 후보로 등록해 보세요.", manual()),
   define('ach-legend-power-013', 'cat-power-fame', 'gold', "선거에서 당선", "학교·단체·지역 등 공식 선거에서 당선되어 보세요.", manual()),
   define('ach-legend-power-014', 'cat-power-fame', 'platinum', "지방의회 입성", "지방의회 의원에 당선되어 보세요.", manual()),
   define('ach-legend-power-015', 'cat-power-fame', 'platinum', "단체장 당선", "시장·군수·구청장 등 지방자치단체장에 당선되어 보세요.", manual()),
@@ -63,8 +63,8 @@ export default [
 
   // ── 세계급 기록·수상 ─────────────────────────────────────────────────────────────
   define('ach-legend-world-001', 'cat-world-feats', 'bronze', "세계급 기록·수상 챕터 오픈", "세계급 기록·수상 카테고리에서 첫 기록을 남겨 이 챕터를 열어 보세요.", action()),
-  define('ach-legend-world-002', 'cat-world-feats', 'bronze', "국가대표 유니폼", "스포츠나 공식 대회에서 국가대표로 선발되어 보세요.", manual()),
-  define('ach-legend-world-003', 'cat-world-feats', 'silver', "전국대회 메달", "전국 단위 대회에서 메달이나 입상을 해 보세요.", manual()),
+  define('ach-legend-world-002', 'cat-world-feats', 'diamond', "국가대표 유니폼", "스포츠나 공식 대회에서 국가대표로 선발되어 보세요.", manual()),
+  define('ach-legend-world-003', 'cat-world-feats', 'platinum', "전국대회 메달", "전국 단위 대회에서 메달이나 입상을 해 보세요.", manual()),
   define('ach-legend-world-004', 'cat-world-feats', 'gold', "국제대회 메달", "국제 대회에서 메달이나 입상을 해 보세요.", manual()),
   define('ach-legend-world-005', 'cat-world-feats', 'platinum', "아시안게임 메달", "아시안게임에서 메달을 획득해 보세요.", manual()),
   define('ach-legend-world-006', 'cat-world-feats', 'diamond', "올림픽 메달", "올림픽에서 메달을 획득해 보세요.", manual()),
@@ -91,8 +91,8 @@ export default [
 
   // ── 우주·거의 불가능 ─────────────────────────────────────────────────────────────
   define('ach-legend-space-001', 'cat-space-impossible', 'bronze', "우주·거의 불가능 챕터 오픈", "우주·거의 불가능 카테고리에서 첫 기록을 남겨 이 챕터를 열어 보세요.", action()),
-  define('ach-legend-space-002', 'cat-space-impossible', 'bronze', "무중력 맛보기", "무중력 체험 비행이나 이에 준하는 체험을 해 보세요.", manual()),
-  define('ach-legend-space-003', 'cat-space-impossible', 'silver', "성층권 가까이", "고고도 비행이나 성층권 관광에 참여해 보세요.", manual()),
+  define('ach-legend-space-002', 'cat-space-impossible', 'platinum', "무중력 맛보기", "무중력 체험 비행이나 이에 준하는 체험을 해 보세요.", manual()),
+  define('ach-legend-space-003', 'cat-space-impossible', 'diamond', "성층권 가까이", "고고도 비행이나 성층권 관광에 참여해 보세요.", manual()),
   define('ach-legend-space-004', 'cat-space-impossible', 'gold', "우주비행 훈련", "공식 우주비행사 훈련 과정에 선발되어 보세요.", manual()),
   define('ach-legend-space-005', 'cat-space-impossible', 'platinum', "우주에 나감", "지구 대기권 밖 우주비행을 해 보세요.", manual()),
   define('ach-legend-space-006', 'cat-space-impossible', 'platinum', "지구 한 바퀴 우주에서", "궤도비행으로 지구를 한 바퀴 이상 돌아 보세요.", manual()),

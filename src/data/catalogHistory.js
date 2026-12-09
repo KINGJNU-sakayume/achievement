@@ -23,7 +23,7 @@
 export const CATALOG_VERSION = 4
 
 /** Digest of the shipped catalog; see `npm run catalog:snapshot`. */
-export const CATALOG_DIGEST = '934f799f'
+export const CATALOG_DIGEST = 'ab8c5ce7'
 
 export const CATALOG_SNAPSHOTS = {
   // The 86-achievement, 33-category catalog that storage schema v2 first

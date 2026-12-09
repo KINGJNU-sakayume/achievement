@@ -10,6 +10,7 @@ import { useConfirm } from '@/hooks/useConfirm.jsx'
 import { TIERS, getTier, tint } from '@/constants/tiers.js'
 import { conditionError, evaluateAchievements } from '@/utils/achievementEvaluator.js'
 import { TrashIcon } from './Icons.jsx'
+import { deleteImpactText } from '@/utils/achievementText.js'
 
 const DRAFT_ID = '__draft__'
 
@@ -92,10 +93,7 @@ export default function AchievementEditor({ achievement, onClose }) {
   }
 
   const remove = async () => {
-    const usedBy = achievements.filter(a => a.condition.type === 'meta_list' && a.condition.achievementIds.includes(form.id))
-    const body = usedBy.length > 0
-      ? `이 업적을 조건으로 쓰는 업적 ${usedBy.length}개에서도 빠져요. 기록은 그대로 남아요.`
-      : '기록은 그대로 남아요.'
+    const body = deleteImpactText(form.id, achievements)
     if (!(await confirm(`'${initial.title}' 업적을 삭제할까요?`, body, { confirmLabel: '삭제' }))) return
     deleteAchievement(form.id)
     toast.success('업적을 삭제했어요.')

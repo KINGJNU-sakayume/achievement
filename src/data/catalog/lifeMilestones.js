@@ -21,7 +21,7 @@ export default [
   define('ach-life-age-013', 'cat-age-milestones', 'silver', "생일에 출근해 봄", "생일날 출근하거나 공식 업무를 해 보세요.", manual()),
   define('ach-life-age-014', 'cat-age-milestones', 'silver', "생일에 여행 중", "생일을 여행지에서 보내 보세요.", manual()),
   define('ach-life-age-015', 'cat-age-milestones', 'gold', "생일이 두 번인 기분", "시차를 넘나들며 생일을 길게 보내 보세요.", manual()),
-  define('ach-life-age-016', 'cat-age-milestones', 'silver', "나이 한 살쯤은 쿨하게", "나이를 묻는 질문에 망설임 없이 답해 보세요.", manual()),
+  define('ach-life-age-016', 'cat-age-milestones', 'bronze', "나이 한 살쯤은 쿨하게", "나이를 묻는 질문에 망설임 없이 답해 보세요.", manual()),
   define('ach-life-age-017', 'cat-age-milestones', 'gold', "10년 전의 나에게", "10년 전의 나에게 편지나 기록을 남겨 보세요.", manual()),
   define('ach-life-age-018', 'cat-age-milestones', 'gold', "20년 전의 나에게", "20년 전의 나를 떠올리며 기록을 남겨 보세요.", manual()),
   define('ach-life-age-019', 'cat-age-milestones', 'platinum', "30년 전의 나에게", "30년 전의 나를 떠올리며 기록을 남겨 보세요.", manual()),
@@ -29,9 +29,9 @@ export default [
   define('ach-life-age-021', 'cat-age-milestones', 'gold', "세대교체 목격자", "내가 어릴 때 신인이던 세대가 원로가 되는 순간을 느껴 보세요.", manual()),
   define('ach-life-age-022', 'cat-age-milestones', 'silver', "나보다 어린 선생님", "나보다 어린 사람에게 정식으로 무언가를 배워 보세요.", manual()),
   define('ach-life-age-023', 'cat-age-milestones', 'gold', "나보다 어린 상사", "나보다 어린 상사나 책임자와 함께 일해 보세요.", manual()),
-  define('ach-life-age-024', 'cat-age-milestones', 'platinum', "내가 역사가 됨", "후배에게 내가 직접 겪은 옛날 이야기를 사실 설명해 보세요.", manual()),
+  define('ach-life-age-024', 'cat-age-milestones', 'gold', "내가 역사가 됨", "후배에게 내가 직접 겪은 옛날 이야기를 사실 설명해 보세요.", manual()),
   define('ach-life-age-025', 'cat-age-milestones', 'gold', "한 세대 건너 친구", "나이 차가 20살 이상 나는 친구를 사귀어 보세요.", manual()),
-  define('ach-life-age-026', 'cat-age-milestones', 'platinum', "세 세대 한 프레임", "세 세대 이상이 함께한 사진을 남겨 보세요.", manual()),
+  define('ach-life-age-026', 'cat-age-milestones', 'silver', "세 세대 한 프레임", "세 세대 이상이 함께한 사진을 남겨 보세요.", manual()),
 
   // ── 학업·졸업 ─────────────────────────────────────────────────────────────
   define('ach-life-edu-001', 'cat-education-milestones', 'bronze', "학업·졸업 챕터 오픈", "학업·졸업 카테고리에서 첫 기록을 남겨 이 챕터를 열어 보세요.", action()),
@@ -87,7 +87,7 @@ export default [
   define('ach-life-mil-023', 'cat-military-milestones', 'platinum', "예비군도 졸업이 있다", "예비군 등 후속 복무 의무를 모두 마쳐 보세요.", manual()),
   define('ach-life-mil-024', 'cat-military-milestones', 'silver', "부대 밖에서 본 간부", "복무지 밖에서 예전 지휘관이나 간부를 우연히 만나 보세요.", manual()),
   define('ach-life-mil-025', 'cat-military-milestones', 'gold', "후임이 전역했다", "함께 복무했던 후임의 전역 소식을 받아 보세요.", manual()),
-  define('ach-life-mil-026', 'cat-military-milestones', 'platinum', "군대가 추억이 되는 날", "군 복무 이야기를 웃으며 추억으로 말할 수 있게 되어 보세요.", manual()),
+  define('ach-life-mil-026', 'cat-military-milestones', 'silver', "군대가 추억이 되는 날", "군 복무 이야기를 웃으며 추억으로 말할 수 있게 되어 보세요.", manual()),
 
   // ── 취업·직장 이정표 ─────────────────────────────────────────────────────────────
   define('ach-life-job-001', 'cat-career-milestones', 'bronze', "취업·직장 이정표 챕터 오픈", "취업·직장 이정표 카테고리에서 첫 기록을 남겨 이 챕터를 열어 보세요.", action()),
@@ -143,7 +143,7 @@ export default [
   define('ach-life-home-023', 'cat-home-milestones', 'gold', "집에서 명절 치르기", "내 집에서 가족 명절 모임을 주최해 보세요.", manual()),
   define('ach-life-home-024', 'cat-home-milestones', 'platinum', "세입자에서 임대인으로", "주거용 부동산을 임대하는 사람이 되어 보세요.", manual()),
   define('ach-life-home-025', 'cat-home-milestones', 'platinum', "두 도시의 열쇠", "서로 다른 두 도시에서 장기간 사용할 집을 가져 보세요.", manual()),
-  define('ach-life-home-026', 'cat-home-milestones', 'diamond', "정착: 여기서 오래 살겠다", "한 곳을 장기적인 삶의 터전으로 정하고 살아 보세요.", manual()),
+  define('ach-life-home-026', 'cat-home-milestones', 'gold', "정착: 여기서 오래 살겠다", "한 곳을 장기적인 삶의 터전으로 정하고 살아 보세요.", manual()),
 
   // ── 연애·결혼 ─────────────────────────────────────────────────────────────
   define('ach-life-love-001', 'cat-relationship-milestones', 'bronze', "연애·결혼 챕터 오픈", "연애·결혼 카테고리에서 첫 기록을 남겨 이 챕터를 열어 보세요.", action()),
@@ -215,14 +215,14 @@ export default [
   define('ach-life-money-011', 'cat-money-milestones', 'silver', "첫 배당, 돈이 돈을 낳음", "투자에서 첫 배당이나 분배금을 받아 보세요.", manual()),
   define('ach-life-money-012', 'cat-money-milestones', 'gold', "연간 이자·배당 100만 원", "한 해 이자와 배당 수입 합계 100만 원을 달성해 보세요.", manual()),
   define('ach-life-money-013', 'cat-money-milestones', 'platinum', "월급 말고 월 100만 원", "근로소득 외 월 100만 원 규모의 정기 수입을 만들어 보세요.", manual()),
-  define('ach-life-money-014', 'cat-money-milestones', 'silver', "카드값 전액 결제", "신용카드 대금을 연체 없이 전액 결제해 보세요.", manual()),
+  define('ach-life-money-014', 'cat-money-milestones', 'bronze', "카드값 전액 결제", "신용카드 대금을 연체 없이 전액 결제해 보세요.", manual()),
   define('ach-life-money-015', 'cat-money-milestones', 'gold', "소비자대출 제로", "신용대출·카드론 등 소비성 부채를 모두 정리해 보세요.", manual()),
   define('ach-life-money-016', 'cat-money-milestones', 'platinum', "무부채 모드", "갚아야 할 개인 부채를 모두 없애 보세요.", manual()),
   define('ach-life-money-017', 'cat-money-milestones', 'silver', "첫 세금 신고", "내 이름으로 세금 신고를 직접 완료해 보세요.", manual()),
-  define('ach-life-money-018', 'cat-money-milestones', 'gold', "세금 환급, 뜻밖의 입금", "세금 신고를 통해 환급을 받아 보세요.", manual()),
+  define('ach-life-money-018', 'cat-money-milestones', 'silver', "세금 환급, 뜻밖의 입금", "세금 신고를 통해 환급을 받아 보세요.", manual()),
   define('ach-life-money-019', 'cat-money-milestones', 'silver', "기부 영수증 생김", "공식 기부를 하고 기부금 영수증을 받아 보세요.", manual()),
   define('ach-life-money-020', 'cat-money-milestones', 'gold', "기부 100만 원 누적", "누적 100만 원 이상을 공익 목적으로 기부해 보세요.", manual()),
-  define('ach-life-money-021', 'cat-money-milestones', 'platinum', "내 돈으로 가족 여행", "가족여행의 주요 비용을 내가 부담해 보세요.", manual()),
+  define('ach-life-money-021', 'cat-money-milestones', 'gold', "내 돈으로 가족 여행", "가족여행의 주요 비용을 내가 부담해 보세요.", manual()),
   define('ach-life-money-022', 'cat-money-milestones', 'silver', "첫 큰돈 구매", "오랫동안 계획한 큰 금액의 구매를 내 돈으로 해 보세요.", manual()),
   define('ach-life-money-023', 'cat-money-milestones', 'gold', "차량 현금 또는 완납", "자동차 구입 대금을 현금으로 내거나 할부를 완납해 보세요.", manual()),
   define('ach-life-money-024', 'cat-money-milestones', 'platinum', "집 계약금 내 손으로", "주택 계약금을 내 자금으로 마련해 보세요.", manual()),

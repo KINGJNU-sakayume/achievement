@@ -3,6 +3,7 @@
 import { BINARY_CONDITION_TYPES, hasMinimum, periodMinDays } from './achievementEvaluator.js'
 import { formatAmount, formatNumber } from './formatters.js'
 import { tierLabel } from '../constants/tiers.js'
+import { josa } from './josa.js'
 
 const AGGREGATION_LABELS = { max: '최고 기록', sum: '누적', last: '최근 기록' }
 
@@ -150,4 +151,22 @@ export function progressRatio(achievement) {
   if (achievement.isEarned) return 1
   const { progress = 0, target = 1 } = achievement
   return target > 0 ? Math.max(0, Math.min(1, progress / target)) : 0
+}
+
+/**
+ * What deleting an achievement does to the 묶음 업적 (meta_list) that list it,
+ * as the body of the delete confirmation. A bundle that lists only this one is
+ * left with an empty condition and can no longer be earned until it's edited;
+ * any other bundle just gets easier.
+ */
+export function deleteImpactText(id, achievements) {
+  const usedBy = achievements.filter(a => a.id !== id && a.condition?.type === 'meta_list' && a.condition.achievementIds?.includes(id))
+  const names = list => list.slice(0, 3).map(a => `'${a.title}'`).join(', ') + (list.length > 3 ? ` 외 ${list.length - 3}개` : '')
+  const emptied = usedBy.filter(a => new Set(a.condition.achievementIds.filter(x => x !== id)).size === 0)
+  const easier = usedBy.filter(a => !emptied.includes(a))
+  const lines = []
+  if (easier.length > 0) lines.push(`${names(easier)}의 조건에서 빠져서, 그 업적은 나머지만 달성해도 돼요.`)
+  if (emptied.length > 0) lines.push(`${names(emptied)}${josa(emptied.length > 3 ? '개' : emptied[emptied.length - 1].title, '은/는')} 조건이 비어 달성할 수 없게 돼요. 지운 뒤 조건을 다시 골라 주세요.`)
+  lines.push('기록은 그대로 남아요.')
+  return lines.join('\n')
 }
