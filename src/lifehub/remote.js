@@ -12,6 +12,8 @@
 // - A record saved from a proposal gets the ID `lh_<base64url(key)>`, so the receipt can always be
 //   rebuilt from the records themselves. Receipts and rejections are retried until answered.
 
+import { todayStr } from '../utils/dates.js'
+
 export const LIFEHUB_ORIGIN = 'https://life-hub-api.213303.workers.dev'
 export const APP_URL = 'https://kingjnu-sakayume.github.io/achievement/'
 export const CALLBACK_URL = APP_URL + 'lifehub/'
@@ -202,13 +204,15 @@ export function achievementFor(proposal, categoryId) {
  * category that is exactly one of the owner's (an achievement may have none). Returns
  * { kind: 'record', draft } | { kind: 'achievement', achievement } | null.
  */
-export function autoPlan(proposal, categories, autoApply) {
+export function autoPlan(proposal, categories, autoApply, today = todayStr()) {
   if (!autoApply || proposal.status !== 'approved' || proposal.needsAppReview) return null
   if (proposal.kind === 'achievement') {
     const categoryId = proposal.category === null ? null : exactCategory(proposal.category, categories)
     if (proposal.category !== null && !categoryId) return null
     return { kind: 'achievement', achievement: achievementFor(proposal, categoryId) }
   }
+  // A future date goes through the record editor, which refuses it.
+  if (proposal.date > today) return null
   const categoryId = exactCategory(proposal.category, categories)
   return categoryId ? { kind: 'record', draft: { ...draftFor(proposal, categories), categoryId } } : null
 }

@@ -27,7 +27,7 @@
  * @property {string} [error]             set when the condition is invalid
  */
 
-import { dayIndex, isValidDateStr, periodIndex } from './dates.js'
+import { dayIndex, isValidDateStr, periodIndex, todayStr } from './dates.js'
 import { recordValueIn } from './units.js'
 import { TIER_IDS, getTier } from '../constants/tiers.js'
 
@@ -174,9 +174,11 @@ export function conditionError(condition, { nested = false } = {}) {
 
 // ── Context: chronological records and category scopes ────────────────────────
 
-function createContext(records, categories) {
+function createContext(records, categories, today) {
   const children = new Map()
+  const parentOf = new Map()
   for (const c of categories) {
+    parentOf.set(c.id, c.parentId ?? null)
     if (!c.parentId) continue
     if (!children.has(c.parentId)) children.set(c.parentId, [])
     children.get(c.parentId).push(c.id)
@@ -201,9 +203,11 @@ function createContext(records, categories) {
   }
 
   // Oldest first; records on the same day keep the order they were added in.
+  // Records dated after today don't count yet (the editor refuses them, but
+  // imports and approved Life Hub proposals can carry one).
   const chronological = records
     .map((record, index) => ({ record, index }))
-    .filter(({ record }) => isValidDateStr(record.date))
+    .filter(({ record }) => isValidDateStr(record.date) && record.date <= today)
     .sort((a, b) => (a.record.date === b.record.date ? a.index - b.index : a.record.date < b.record.date ? -1 : 1))
     .map(({ record }) => record)
 
@@ -228,7 +232,20 @@ function createContext(records, categories) {
     return scopeCache.get(categoryId)
   }
 
-  return { recordsIn, subtree }
+  /** The direct child of `scopeId` that holds `categoryId`, or null when it is the scope itself or outside it. */
+  function branchOf(categoryId, scopeId) {
+    const seen = new Set()
+    let id = categoryId
+    while (id != null && !seen.has(id)) {
+      seen.add(id)
+      const parent = parentOf.get(id)
+      if (parent === scopeId) return id
+      id = parent
+    }
+    return null
+  }
+
+  return { recordsIn, subtree, branchOf }
 }
 
 function result(earnedAt, progress, target, extra = {}) {
@@ -419,14 +436,16 @@ function evaluateRecordCondition(condition, scopeId, ctx) {
     }
 
     case 'category_count': {
-      // Different categories with a record. Inside a category that means its
-      // subcategories — records filed directly under it don't add one.
+      // Different categories with a record. Inside a category these are its
+      // direct subcategories: a bench press record counts for 근력 운동 when the
+      // scope is 피트니스, and records filed directly under the scope add none.
+      // Without a category every category with a record counts.
       const target = positiveInteger(condition.target)
       const seen = new Set()
       const firstDates = []
       for (const record of records) {
-        const id = record.categoryId
-        if (!id || id === scopeId || seen.has(id)) continue
+        const id = scopeId ? ctx.branchOf(record.categoryId, scopeId) : record.categoryId
+        if (!id || seen.has(id)) continue
         seen.add(id)
         firstDates.push(record.date)
       }
@@ -541,10 +560,11 @@ function evaluateMetaCondition(achievement, all, results, ctx) {
  * @param {Object[]} achievements  achievement definitions
  * @param {Object[]} records
  * @param {Object[]} categories
+ * @param {{ today?: string }} [options]  records after `today` (YYYY-MM-DD) are left out
  * @returns {Map<string, AchievementResult>}
  */
-export function evaluateAchievements(achievements, records, categories) {
-  const ctx = createContext(records, categories)
+export function evaluateAchievements(achievements, records, categories, { today = todayStr() } = {}) {
+  const ctx = createContext(records, categories, today)
   const results = new Map()
   const metas = []
 

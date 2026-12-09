@@ -171,6 +171,9 @@ describe('card approvals and custom achievements', () => {
     expect(autoPlan(rec, categories, false)).toBeNull()
     expect(autoPlan({ ...rec, status: 'pending' }, categories, true)).toBeNull()
     expect(autoPlan({ ...rec, needsAppReview: true }, categories, true)).toBeNull()
+    // A future date goes to the editor, which refuses it.
+    expect(autoPlan({ ...rec, date: '2026-11-03' }, categories, true, '2026-11-02')).toBeNull()
+    expect(autoPlan(rec, categories, true, '2026-11-02')?.kind).toBe('record')
     // Loose matches are fine for the editor, never for saving without asking.
     expect(autoPlan({ ...rec, category: '요가 필라테스' }, categories, true)).toBeNull()
     expect(exactCategory('러닝', [...categories, { id: 'own', name: '러닝', parentId: null }])).toBeNull()

@@ -312,6 +312,27 @@ describe('day and period conditions', () => {
     expect(results.get('fit')).toMatchObject({ earned: true, earnedAt: '2026-01-03', progress: 2 })
     expect(results.get('all')).toMatchObject({ earned: true, earnedAt: '2026-01-05', progress: 4 })
   })
+
+  it('leaves out records dated after today', () => {
+    const records = [rec('run', '2026-01-01'), rec('run', '2026-01-02'), rec('run', '2026-01-03')]
+    const r = evaluateAchievements([ach('a', 'run', { type: 'count', target: 3 })], records, categories, { today: '2026-01-02' }).get('a')
+    expect(r).toMatchObject({ earned: false, progress: 2 })
+  })
+
+  it('category_count groups deeper subcategories under the direct child of the scope', () => {
+    const records = [
+      rec('str', '2026-01-01'),
+      rec('bench', '2026-01-02'),
+      rec('squat', '2026-01-03'), // 벤치, 스쿼트 and 근력 itself are all one branch: 근력
+      rec('run', '2026-01-04'),
+    ]
+    const results = evaluate([
+      ach('fit', 'fit', { type: 'category_count', target: 2 }),
+      ach('str', 'str', { type: 'category_count', target: 2 }),
+    ], records)
+    expect(results.get('fit')).toMatchObject({ earned: true, earnedAt: '2026-01-04', progress: 2 })
+    expect(results.get('str')).toMatchObject({ earned: true, earnedAt: '2026-01-03', progress: 2 })
+  })
 })
 
 describe('meta conditions', () => {
