@@ -2,8 +2,8 @@
 
 꾸준히 하고 싶은 일을 기록하면, 조건을 채운 업적이 저절로 쌓이는 개인 기록장입니다.
 달리기·독서·저축처럼 카테고리별로 기록을 남기고, 진열장에서 모은 업적을 둘러볼 수 있습니다.
-기본으로 카테고리 99개(피트니스·건강·영양·학습·마음 챙김·여행·문화생활·창작·커리어·재정·기술·사회활동·관계·생활)와
-업적 1410개가 들어 있고, 업적은 얼마든지 직접 만들거나 고칠 수 있습니다.
+기본으로 카테고리 100개(피트니스·건강·영양·학습·마음 챙김·여행·문화생활·창작·커리어·재정·기술·사회활동·관계·생활)와
+업적 1416개가 들어 있고, 업적은 얼마든지 직접 만들거나 고칠 수 있습니다.
 
 - **홈** — 카테고리별 기록, 연속 기록, 다음 목표
 - **기록** — 날짜별 기록과 업적 달성 기록, 달력, 검색
@@ -111,9 +111,9 @@ src/
 │   ├── units.js / dates.js      # 단위 환산·값 입력 해석, 날짜·기간·연속 기록
 │   └── suggestions.js           # 기록할 때 보여 줄 추천 태그·단위
 ├── data/
-│   ├── categories.js            # 기본 카테고리 99개
+│   ├── categories.js            # 기본 카테고리 100개
 │   ├── achievements.js          # 기본 업적 목록 (catalog/ 의 분야별 파일을 모음)
-│   ├── catalog/                 # 분야별 기본 업적 1410개
+│   ├── catalog/                 # 분야별 기본 업적 1416개
 │   └── catalogHistory.js        # 예전 기본 목록의 스냅숏, 목록 버전
 ├── pages/                       # 홈(Dashboard), 기록(RecordHub), 업적(AchievementManagement), 진열장(AchievementShowcase)
 └── components/                  # 화면 조각 (Modal, Medal, AchievementCard, RecordEditorModal …)
@@ -123,7 +123,7 @@ src/
 scripts/snapshot-catalog.mjs   기본 업적 목록의 스냅숏·digest 갱신 (npm run catalog:snapshot)
 public/                      아이콘, Life Hub 연결 콜백(lifehub/)과 클라이언트 정보(lifehub-client.json)
 .github/workflows/           check.yml(검사) · deploy.yml(GitHub Pages 배포)
-prompt-achievement.revised.md  Life Board 보드 타일 기능을 추가할 때 쓴 작업 프롬프트(보관용)
+docs/prompt-achievement.revised.md  Life Board 보드 타일 기능을 추가할 때 쓴 작업 프롬프트(보관용)
 ```
 
 화면 스타일은 Tailwind CSS와 `src/index.css`의 색상 토큰(라이트/다크)으로 관리합니다.

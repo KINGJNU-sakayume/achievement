@@ -5,6 +5,7 @@ import { LifeHubBanner, LifeHubOpenSettingsOnCallback, useLifeHub } from './life
 import SettingsButton from './components/SettingsButton.jsx'
 import { useApp } from './context/AppContext.jsx'
 import { useUI } from './context/UIContext.jsx'
+import { backupReminder } from './utils/backupReminder.js'
 import { AlertIcon, HomeIcon, InfoIcon, LogoMark, MedalIcon, NotebookIcon, TrophyIcon, XIcon } from './components/Icons.jsx'
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
@@ -22,6 +23,8 @@ const NAV_ITEMS = [
 function TopBar() {
   const { openSettings } = useUI()
   const { status } = useLifeHub()
+  const { records, prefs } = useApp()
+  const backupDue = !!backupReminder({ recordCount: records.length, lastBackupAt: prefs.lastBackupAt })
   return (
     <header className="sticky top-0 z-30 h-14 bg-paper/90 backdrop-blur border-b border-line">
       {/* Desktop: logo · tabs in the middle (underlined when current) · settings, so the bar stays balanced. */}
@@ -48,7 +51,7 @@ function TopBar() {
         </nav>
         <div className="flex-1 md:hidden" />
         <div className="justify-self-end">
-          <SettingsButton attention={status === 'attention'} onClick={openSettings} />
+          <SettingsButton attention={status === 'attention' || backupDue} onClick={openSettings} />
         </div>
       </div>
     </header>

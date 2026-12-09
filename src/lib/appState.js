@@ -3,6 +3,9 @@
 // v2 state:
 //   { categories, records, achievements, prefs, catalogVersion }
 // Achievements hold definitions only — earned state is derived at runtime.
+// Schema 3 is the same state written compactly: a built-in achievement the user
+// never edited is stored as { id, builtIn: true, manualEarnedAt? } and filled
+// in from the catalog when read (compactState / expandState).
 // `catalogVersion` is the built-in catalog the state was last brought up to;
 // see upgradeCatalog().
 
@@ -15,7 +18,7 @@ import { isValidDateStr } from '@/utils/dates.js'
 import { generateId } from '@/utils/formatters.js'
 import { fingerprintAchievement, fingerprintV1Achievement } from './fingerprint.js'
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 export const PIN_SLOTS = 5
 const APP_ID = 'achievement-library'
 
@@ -436,12 +439,57 @@ export function migrateV1(data, legacyPrefs = {}) {
 
 // ── Persisted payloads and backup files ───────────────────────────────────────
 
+let builtInCache = null
+
+/** id → { definition, fingerprint } of the current built-in catalog (normalised). */
+function builtIns() {
+  if (!builtInCache) {
+    builtInCache = new Map(createDefaultState().achievements.map(a => [a.id, { definition: a, fingerprint: fingerprintAchievement(a) }]))
+  }
+  return builtInCache
+}
+
+/**
+ * The state with every built-in achievement that matches the current catalog
+ * written as a stub: { id, builtIn: true } plus `manualEarnedAt` when it was
+ * checked off. Edited built-ins and the user's own achievements stay whole.
+ * Most of a backup used to be 1,400 copies of the catalog.
+ */
+export function compactState(state) {
+  const known = builtIns()
+  return {
+    ...state,
+    achievements: state.achievements.map(a => {
+      if (known.get(a.id)?.fingerprint !== fingerprintAchievement(a)) return a
+      return a.manualEarnedAt ? { id: a.id, builtIn: true, manualEarnedAt: a.manualEarnedAt } : { id: a.id, builtIn: true }
+    }),
+  }
+}
+
+/**
+ * Fills stubs back in from the current catalog. A stub whose built-in the
+ * catalog no longer ships is dropped, as upgradeCatalog() would drop the
+ * untouched definition. Anything else passes through untouched.
+ */
+export function expandState(data) {
+  if (!Array.isArray(data?.achievements) || !data.achievements.some(a => a?.builtIn === true)) return data
+  const known = builtIns()
+  return {
+    ...data,
+    achievements: data.achievements.flatMap(a => {
+      if (a?.builtIn !== true) return [a]
+      const builtIn = known.get(a.id)?.definition
+      return builtIn ? [fromCatalog(builtIn, a)] : []
+    }),
+  }
+}
+
 export function toPayload(state) {
-  return { schemaVersion: SCHEMA_VERSION, data: state }
+  return { schemaVersion: SCHEMA_VERSION, data: compactState(state) }
 }
 
 export function toBackup(state) {
-  return { app: APP_ID, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data: state }
+  return { app: APP_ID, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data: compactState(state) }
 }
 
 /**
@@ -453,6 +501,7 @@ export function stateFromPayload(payload, legacyPrefs = {}) {
   const hasLists = data && ['categories', 'records', 'achievements'].every(k => Array.isArray(data[k]))
   if (!hasLists) throw new Error('업적 라이브러리 백업 파일이 아니에요.')
   if (payload.schemaVersion === 1) return migrateV1(data, legacyPrefs)
-  if (payload.schemaVersion === SCHEMA_VERSION) return upgradeCatalog(normalizeState(data))
+  // Schema 2 stored every achievement whole; 3 may hold stubs (compactState).
+  if (payload.schemaVersion === 2 || payload.schemaVersion === SCHEMA_VERSION) return upgradeCatalog(normalizeState(expandState(data)))
   throw new Error('이 앱보다 새로운 버전에서 만든 데이터라 읽을 수 없어요.')
 }

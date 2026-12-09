@@ -5,7 +5,8 @@ import { useToast } from '@/context/ToastContext.jsx'
 import { useConfirm } from '@/hooks/useConfirm.jsx'
 import { todayStr } from '@/utils/dates.js'
 import { formatNumber, relativeDay } from '@/utils/formatters.js'
-import { DownloadIcon, InfoIcon, TrashIcon, UploadIcon } from './Icons.jsx'
+import { AlertIcon, DownloadIcon, InfoIcon, TrashIcon, UploadIcon } from './Icons.jsx'
+import { backupReminder } from '@/utils/backupReminder.js'
 import { LifeHubSettings } from '@/lifehub/LifeHub.jsx'
 
 function formatBytes(bytes) {
@@ -38,6 +39,7 @@ export default function SettingsModal({ onClose }) {
   const toast = useToast()
   const { confirm, confirmDialog } = useConfirm()
   const fileRef = useRef(null)
+  const reminder = backupReminder({ recordCount: records.length, lastBackupAt: prefs.lastBackupAt })
 
   const usage = useMemo(() => ({
     bytes: new Blob([JSON.stringify(exportBackup())]).size,
@@ -101,6 +103,12 @@ export default function SettingsModal({ onClose }) {
         <p className="text-sm text-ink-2 mb-3">
           {prefs.lastBackupAt ? `마지막 백업: ${relativeDay(prefs.lastBackupAt)}` : '아직 백업한 적이 없어요.'}
         </p>
+        {reminder && (
+          <p role="note" className="flex gap-2 mb-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-ink">
+            <AlertIcon size={16} className="flex-shrink-0 mt-0.5 text-warn" />
+            {reminder}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" onClick={handleExport}>
             <DownloadIcon size={18} /> 백업 파일 받기

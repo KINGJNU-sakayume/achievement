@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  createDefaultState, migrateV1, normalizeState, recordFromInput, stateFromPayload, toBackup, upgradeCatalog, SCHEMA_VERSION,
+  compactState, createDefaultState, expandState, migrateV1, normalizeState, recordFromInput, stateFromPayload, toBackup, toPayload, upgradeCatalog, SCHEMA_VERSION,
 } from './appState.js'
 import { fingerprintAchievement, fingerprintV1Achievement } from './fingerprint.js'
 import { currentCatalogSnapshot, snapshotDigest } from './catalogSnapshot.js'
@@ -274,6 +274,33 @@ describe('payloads', () => {
     const backup = JSON.parse(JSON.stringify(toBackup(fromV1)))
     expect(backup.schemaVersion).toBe(SCHEMA_VERSION)
     expect(stateFromPayload(backup)).toEqual(fromV1)
+  })
+
+  it('writes untouched built-ins as stubs and reads them back the same', () => {
+    const state = createDefaultState()
+    const manual = state.achievements.find(a => a.condition.type === 'manual')
+    manual.manualEarnedAt = '2026-12-01'
+    const edited = state.achievements.find(a => a.condition.type === 'action')
+    edited.title = '내가 바꾼 이름'
+    state.achievements.push({ ...edited, id: 'ach-mine', title: '내 업적', tier: 'gold' })
+
+    const backup = JSON.parse(JSON.stringify(toBackup(state)))
+    const byId = new Map(backup.data.achievements.map(a => [a.id, a]))
+    expect(byId.get(manual.id)).toEqual({ id: manual.id, builtIn: true, manualEarnedAt: '2026-12-01' })
+    expect(byId.get(edited.id).title).toBe('내가 바꾼 이름')
+    expect(byId.get('ach-mine').title).toBe('내 업적')
+    expect(backup.data.achievements.filter(a => a.builtIn)).toHaveLength(catalog.length - 1)
+    expect(JSON.stringify(backup).length).toBeLessThan(JSON.stringify(state).length / 4)
+
+    expect(stateFromPayload(backup)).toEqual(normalizeState(state))
+    expect(stateFromPayload(JSON.parse(JSON.stringify(toPayload(state))))).toEqual(normalizeState(state))
+  })
+
+  it('still reads schema 2 files with whole achievements, and drops stubs the catalog no longer has', () => {
+    const state = createDefaultState()
+    expect(stateFromPayload({ schemaVersion: 2, data: JSON.parse(JSON.stringify(state)) })).toEqual(state)
+    const data = { ...compactState(state), achievements: [{ id: 'ach-gone', builtIn: true }, ...compactState(state).achievements] }
+    expect(expandState(data).achievements.map(a => a.id)).toEqual(state.achievements.map(a => a.id))
   })
 
   it('rejects unrelated or newer files with a readable message', () => {
