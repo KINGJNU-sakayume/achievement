@@ -8,7 +8,7 @@ import { takeBoardHint } from '@/board/upload.js'
 import { useBoardUpload } from '@/board/useBoardUpload.js'
 import {
   achievementFor, autoApplyEnabled, autoPlan, beginConnect, browserDeps, completeStoredCallback, connectAvailable,
-  disconnect as disconnectHub, draftFor, isConnected, LifeHubError, matchCategory, recordIdFor, rejectLocally,
+  disconnect as disconnectHub, draftFor, isConnected, LifeHubError, matchCategory, recordIdFor, rejectLocally, similarAchievement,
   setAutoApply as storeAutoApply, sync as syncHub,
 } from './remote.js'
 
@@ -61,7 +61,7 @@ export function LifeHubProvider({ children }) {
       const savedAchievements = []
       const on = autoApplyEnabled(deps)
       for (const p of result.proposals) {
-        const plan = autoPlan(p, categoriesRef.current, on)
+        const plan = autoPlan(p, categoriesRef.current, on, undefined, [...achievementsRef.current, ...savedAchievements])
         if (!plan) continue
         const id = plan.kind === 'record' ? plan.draft.id : plan.achievement.id
         if (recordsRef.current.some(r => r.id === id) || achievementsRef.current.some(a => a.id === id)) continue
@@ -186,10 +186,10 @@ export function LifeHubProvider({ children }) {
   const status = connected ? 'ok' : needsReconnect ? 'attention' : 'none'
 
   const value = useMemo(() => ({
-    connected, status, retrying, callbackDone, proposals, syncing, error, notice, canConnect: connectAvailable(window.location), autoApply, categories,
+    connected, status, retrying, callbackDone, proposals, syncing, error, notice, canConnect: connectAvailable(window.location), autoApply, categories, achievements,
     sync, reviewOptions, addAchievement, setAutoApply, reject, connect, disconnect, dismissNotice: () => setNotice(null),
     boardEnabled: board.boardEnabled, setBoardEnabled: board.setBoardEnabled, boardNeedsReconnect: board.boardNeedsReconnect,
-  }), [board.boardEnabled, board.setBoardEnabled, board.boardNeedsReconnect, connected, status, retrying, callbackDone, proposals, syncing, error, notice, autoApply, categories, sync, reviewOptions, addAchievement, setAutoApply, reject, connect, disconnect])
+  }), [board.boardEnabled, board.setBoardEnabled, board.boardNeedsReconnect, connected, status, retrying, callbackDone, proposals, syncing, error, notice, autoApply, categories, achievements, sync, reviewOptions, addAchievement, setAutoApply, reject, connect, disconnect])
 
   return <LifeHubContext.Provider value={value}>{children}</LifeHubContext.Provider>
 }
@@ -211,7 +211,7 @@ export const describeProposal = p => p.kind === 'achievement'
 
 /** Under the top bar: proposals waiting for review, and connection messages. */
 export function LifeHubBanner() {
-  const { proposals, reviewOptions, addAchievement, reject, notice, error, dismissNotice, categories } = useLifeHub()
+  const { proposals, reviewOptions, addAchievement, reject, notice, error, dismissNotice, categories, achievements = [] } = useLifeHub()
   const { openRecordEditor } = useUI()
   const review = (p) => {
     const options = reviewOptions(p)
@@ -245,6 +245,10 @@ export function LifeHubBanner() {
                       {p.status === 'approved' && <span className="block text-xs text-ink-3">Claude 카드에서 승인함{p.needsAppReview ? ' · 여기서 한 번 더 확인해 주세요' : ''}</span>}
                       {p.kind === 'achievement' && p.category !== null && !matchCategory(p.category, categories) &&
                         <span className="block text-xs text-ink-3">카테고리 '{p.category}'를 찾지 못했어요. 업적 관리에서 직접 만들어 주세요.</span>}
+                      {(() => {
+                        const twin = similarAchievement(p, achievements, categories)
+                        return twin && <span className="block text-xs text-warn">이미 비슷한 업적 '{twin.title}'이(가) 있어요. 같은 업적이면 거절해 주세요.</span>
+                      })()}
                     </span>
                     <span className="flex gap-1.5">
                       {p.kind === 'achievement'

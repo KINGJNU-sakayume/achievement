@@ -199,14 +199,36 @@ export function achievementFor(proposal, categoryId) {
   }
 }
 
+const sameCondition = (a, b) => !!a && !!b && a.type === b.type && (a.target ?? null) === (b.target ?? null) &&
+  (a.unit ?? null) === (b.unit ?? null) && (a.tag ?? null) === (b.tag ?? null)
+
+/**
+ * An achievement the owner already has that a proposal would repeat: same category and the same condition
+ * (type, target, unit, tag), or the same title. Null when none — or when the category needs choosing first.
+ */
+export function similarAchievement(proposal, achievements, categories) {
+  if (proposal.kind !== 'achievement') return null
+  const categoryId = proposal.category === null ? null : matchCategory(proposal.category, categories)
+  if (proposal.category !== null && !categoryId) return null
+  const own = recordIdFor(proposal.key)
+  const condition = conditionFor(proposal)
+  const title = norm(proposal.title)
+  return achievements.find(a => a.id !== own && (
+    ((a.categoryId ?? null) === categoryId && sameCondition(a.condition, condition)) || norm(a.title) === title
+  )) ?? null
+}
+
 /**
  * What may be saved without asking: approved in the Claude card, no last check asked, auto-apply on, and a
  * category that is exactly one of the owner's (an achievement may have none). Returns
- * { kind: 'record', draft } | { kind: 'achievement', achievement } | null.
+ * { kind: 'record', draft } | { kind: 'achievement', achievement } | null. An achievement that repeats one
+ * the owner has (see similarAchievement) is never saved without asking.
  */
-export function autoPlan(proposal, categories, autoApply, today = todayStr()) {
+export function autoPlan(proposal, categories, autoApply, today = todayStr(), achievements = []) {
   if (!autoApply || proposal.status !== 'approved' || proposal.needsAppReview) return null
   if (proposal.kind === 'achievement') {
+    // One that repeats an existing achievement waits in the banner, where the owner sees which.
+    if (similarAchievement(proposal, achievements, categories)) return null
     const categoryId = proposal.category === null ? null : exactCategory(proposal.category, categories)
     if (proposal.category !== null && !categoryId) return null
     return { kind: 'achievement', achievement: achievementFor(proposal, categoryId) }

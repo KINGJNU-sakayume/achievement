@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { categories } from '@/data/categories.js'
 import { normalizeState, recordFromInput } from '@/lib/appState.js'
 import {
-  achievementFor, autoApplyEnabled, autoPlan, categoryRefs, conditionFor, exactCategory, setAutoApply, uploadCategoryRefs,
+  achievementFor, autoApplyEnabled, autoPlan, categoryRefs, conditionFor, exactCategory, setAutoApply, similarAchievement, uploadCategoryRefs,
   beginConnect, CALLBACK_KEY, CALLBACK_URL, CLIENT_ID, completeStoredCallback, connectAvailable, draftFor, isConnected,
   keyOfRecord, LIFEHUB_ORIGIN, matchCategory, parseProposal, receipts, recordIdFor, rejectLocally, RESOURCE, sync,
 } from './remote.js'
@@ -183,6 +183,20 @@ describe('card approvals and custom achievements', () => {
       id: recordIdFor(KEY), title: '기록 100번', description: '', categoryId: null, tier: 'platinum', condition: { type: 'count', target: 100 }, isHidden: false } })
     expect(autoPlan({ ...def, category: '달리기' }, categories, true)).toBeNull()
     expect(achievementFor({ ...def, category: '러닝' }, 'cat-running').categoryId).toBe('cat-running')
+  })
+
+  it('flags a proposed achievement that repeats one the owner has, and never saves it without asking', () => {
+    const def = parseProposal(hubItem('achievement_definition', { title: '러너의 첫 50km', category: '러닝', tier: 'gold', condition_type: 'total', target: 50, unit: 'km' }))
+    const have = [{ id: 'ach-run-050', title: '50km 러너', categoryId: 'cat-running', condition: { type: 'cumulative', target: 50, unit: 'km' } }]
+    expect(similarAchievement(def, have, categories)?.id).toBe('ach-run-050')
+    expect(autoPlan(def, categories, true, undefined, have)).toBeNull()
+    // A different target, or the same condition elsewhere, is not a repeat.
+    expect(similarAchievement({ ...def, target: 100 }, have, categories)).toBeNull()
+    expect(similarAchievement({ ...def, category: null }, have, categories)).toBeNull()
+    // The same title (spacing and dots aside) is, whatever the condition.
+    expect(similarAchievement({ ...def, title: '50km  러너', target: 100 }, have, categories)?.id).toBe('ach-run-050')
+    // Once saved, the proposal's own achievement is not its twin.
+    expect(similarAchievement(def, [achievementFor(def, 'cat-running')], categories)).toBeNull()
   })
 
   it('receipts cover saved achievements; the record and achievement keys stay distinct', () => {
