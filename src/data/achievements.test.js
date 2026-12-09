@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { achievements } from './achievements.js'
 import { categories } from './categories.js'
 import { TIER_IDS } from '@/constants/tiers.js'
+import { allowedTiers } from './catalog/tierRules.js'
 import { conditionError, evaluateAchievements, isMetaCondition, normalizeTag } from '@/utils/achievementEvaluator.js'
 import { describeCondition } from '@/utils/achievementText.js'
 import { achievementsCovering, conditionUnits } from '@/utils/suggestions.js'
@@ -82,6 +83,21 @@ describe('built-in achievement catalog', () => {
       }
       expect([...units].length, `${category.name}: ${[...units].join(', ')}`).toBeLessThanOrEqual(1)
     }
+  })
+
+  it('follows the tier rules for time and repetition goals', () => {
+    const wrong = achievements
+      .map(a => [a, allowedTiers(a)])
+      .filter(([a, allowed]) => allowed && !allowed.includes(a.tier))
+      .map(([a, allowed]) => `${a.id} ${a.title}: ${a.tier} → ${allowed.join('/')}`)
+    expect(wrong).toEqual([])
+  })
+
+  it('writes descriptions as one request, not as a congratulation', () => {
+    const wrong = achievements
+      .filter(a => !a.isHidden && !/보세요(\([^)]*\))?\.$/.test(a.description))
+      .map(a => `${a.id} ${a.description}`)
+    expect(wrong).toEqual([])
   })
 
   it('spreads achievements over every tier', () => {

@@ -1,14 +1,15 @@
-// Achievement tiers, easiest first. A tier says how hard an achievement is,
-// so the hint is shown when someone picks a tier in the editor.
+// Achievement tiers, easiest first. A tier is how long an achievement takes at
+// an ordinary pace (data/catalog/tierRules.js); the hint is shown when someone
+// picks a tier in the editor.
 //
 // `hex` is used for tints computed in JS; `color`/`ink` are CSS variables so the
 // medal fill and tier text can change with the colour scheme (see index.css).
 export const TIERS = [
-  { id: 'bronze', label: '브론즈', hint: '처음 해 보는 일', hex: '#B7773F' },
-  { id: 'silver', label: '실버', hint: '조금씩 쌓이는 습관', hex: '#8E99A5' },
-  { id: 'gold', label: '골드', hint: '꾸준함이 필요한 목표', hex: '#C9982A' },
-  { id: 'platinum', label: '플래티넘', hint: '몇 달은 걸리는 큰 목표', hex: '#6F86A8' },
-  { id: 'diamond', label: '다이아몬드', hint: '손에 꼽을 만한 기록', hex: '#2C9DBD' },
+  { id: 'bronze', label: '브론즈', hint: '1주 안에 할 수 있는 일 · 첫 기록', hex: '#B7773F' },
+  { id: 'silver', label: '실버', hint: '1주~1달 걸리는 목표 (7~29일)', hex: '#8E99A5' },
+  { id: 'gold', label: '골드', hint: '1~3달 걸리는 목표 (30~90일)', hex: '#C9982A' },
+  { id: 'platinum', label: '플래티넘', hint: '3달~1년 걸리는 목표 (91~359일)', hex: '#6F86A8' },
+  { id: 'diamond', label: '다이아몬드', hint: '1년 이상 걸리거나 손에 꼽는 실력', hex: '#2C9DBD' },
 ].map((tier, rank) => ({
   ...tier,
   rank,
