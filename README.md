@@ -12,6 +12,15 @@
 
 설치형 웹앱(PWA)이라 휴대폰 홈 화면에 추가해 쓸 수 있고, 시스템 설정에 따라 다크 모드로 바뀝니다.
 
+## 시작 안내 · Quick start
+
+카테고리 하나를 골라 활동을 기록하고 진열장에서 어떤 조건을 달성했는지 확인하세요.
+
+Log an activity in one category and check the showcase for achievements you unlocked. You can also define your own goals.
+
+- 관련 파일 · Explore — [`src/pages`](src/pages)
+- 로컬 실행 · Run locally — `npm ci && npm run dev`
+
 ## 시작하기
 
 Node.js 18 이상이 필요합니다.
